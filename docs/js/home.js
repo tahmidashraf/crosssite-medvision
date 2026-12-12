@@ -328,6 +328,7 @@
 
   // ---------------- timeline
   const cycleDur = SCENES.reduce((s, x) => s + x.dur, 0);
+  const SPEED = 0.75; // 25% slower than real time
   let clock = 0, last = performance.now(), running = true, visible = true, jumpTo = null, lastScene = -1, lastHeld = -1;
   function locate(ms) { const cyc = Math.floor(ms / cycleDur), held = cyc % 4; let rem = ms - cyc * cycleDur;
     for (let i = 0; i < SCENES.length; i++) { if (rem < SCENES[i].dur) return { held, i, t: rem / SCENES[i].dur, rem }; rem -= SCENES[i].dur; }
@@ -372,7 +373,7 @@
   }
   function loop(now) {
     const dt = clamp(now - last, 0, 64); last = now;
-    if (running && visible) { clock += dt; render(); }
+    if (running && visible) { clock += dt * SPEED; render(); }
     requestAnimationFrame(loop);
   }
   new IntersectionObserver(es => { visible = es[0].isIntersecting; last = performance.now(); }, { threshold: .05 }).observe(cv);
