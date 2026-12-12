@@ -55,7 +55,7 @@ What the numbers show:
 |---|---|
 | [Overview](https://tahmidashraf.github.io/crosssite-medvision/) | Five-scene animation built from real images and results (acquire, preprocess, learn, validate on the held-out site, explain), cycling through all four sites; headline numbers, pipeline |
 | [Sample results](https://tahmidashraf.github.io/crosssite-medvision/samples.html) | Dermoscopy and chest X-ray cases analysed live: preprocessing, probability, occlusion explanation, and the Python reference value for each file |
-| [Analyse an image](https://tahmidashraf.github.io/crosssite-medvision/studio.html) | Upload a JPEG, PNG or uncompressed DICOM; animated probability gauge, explanation map with adjustable opacity, downloadable HTML report |
+| [Analyse an image](https://tahmidashraf.github.io/crosssite-medvision/studio.html) | Upload a JPEG, PNG or uncompressed DICOM; animated probability gauge, explanation map with adjustable opacity, downloadable one-page PDF report (A4) |
 | [Validate on your data](https://tahmidashraf.github.io/crosssite-medvision/validate.html) | External validation for another site: load a labelled folder (one sub-folder per class) or images plus a CSV, and get AUROC with a bootstrap interval, sensitivity and specificity at an adjustable threshold, ROC curve, confusion matrix, score distributions and a CSV of predictions. A demo set of 80 held-out PneumoniaMNIST test images is included |
 | [Research](https://tahmidashraf.github.io/crosssite-medvision/research.html) | Methods and interactive charts read from `results/*.json` |
 
