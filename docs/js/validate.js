@@ -36,10 +36,12 @@
     if (running || !items.length) return;
     running = true; $("prog").hidden = false;
     const bar = $("prog").firstElementChild, t0 = performance.now();
+    // start downloading demo images in parallel; local files are decoded one at a time to limit memory
+    items.forEach(it => { if (it.p == null && it.url && !it.pending) it.pending = urlToImageData(it.url); });
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (it.p == null) {
-        try { const img = it.file ? await fileToImageData(it.file) : await urlToImageData(it.url);
+        try { const img = it.file ? await fileToImageData(it.file) : await (it.pending || urlToImageData(it.url)); it.pending = null;
           it.p = await predict(mode, preprocess(mode, img).tensor); }
         catch (e) { it.error = e.message; }
       }
