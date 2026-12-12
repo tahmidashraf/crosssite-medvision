@@ -39,8 +39,24 @@ const ANALYSIS_HTML = `
   </div>
 </div>`;
 
+let analysisToken = 0;
+// mean channel difference: ~0 for grayscale X-rays, clearly above 0 for colour dermoscopy photos
+function colourfulness(img) { const d = img.data, step = Math.max(4, Math.floor(d.length / 4 / 20000) * 4); let s = 0, n = 0;
+  for (let i = 0; i < d.length; i += step) { s += Math.abs(d[i] - d[i + 1]) + Math.abs(d[i + 1] - d[i + 2]); n++; } return s / n; }
 async function runAnalysis(root, kind, imageData, meta = {}) {
+  const token = ++analysisToken, stale = () => token !== analysisToken;
   root.innerHTML = ANALYSIS_HTML;
+  const cf = colourfulness(imageData);
+  const mismatch = kind === "derm" && cf < 4 ? "cxr" : kind === "cxr" && cf > 18 ? "derm" : null;
+  if (mismatch && meta.onSwitch) {
+    const n = document.createElement("div"); n.className = "notice"; n.style.marginBottom = "14px";
+    n.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+      <div style="flex:1"><b>${mismatch === "cxr" ? "This looks like a grayscale image, such as an X-ray." : "This looks like a colour photograph, not an X-ray."}</b>
+      The ${kind === "derm" ? "dermoscopy" : "chest X-ray"} model only gives meaningful results on its own image type.</div>
+      <button class="btn sm primary" type="button">Analyse as ${mismatch === "cxr" ? "chest X-ray" : "dermoscopy"}</button>`;
+    n.querySelector("button").onclick = () => meta.onSwitch(mismatch);
+    root.prepend(n);
+  }
   const $ = k => root.querySelector(`[data-r="${k}"]`);
   const setStep = (s, st) => root.querySelector(`[data-s="${s}"]`).className = "step " + st;
   const M = MODELS[kind];
@@ -73,11 +89,14 @@ async function runAnalysis(root, kind, imageData, meta = {}) {
     : "On the PneumoniaMNIST test split this model reached AUROC 0.970. It was trained on paediatric X-rays from one hospital and has not been validated at other sites.";
 
   setStep("explain", "run");
-  const heat = await occlusionMap(kind, pre.tensor, p, { onProgress: f => { $("occ").textContent = `computing ${(f * 100).toFixed(0)}%`; } });
+  let heat;
+  try { heat = await occlusionMap(kind, pre.tensor, p, { shouldStop: stale, onProgress: f => { $("occ").textContent = `computing ${(f * 100).toFixed(0)}%`; } }); }
+  catch (e) { if (stale()) return { p }; throw e; }
+  if (stale()) return { p };
   const draw = () => drawHeat($("c2"), pre.stages[1].rgb, heat, $("alpha").value / 100);
   const maxDrop = draw();
   $("alpha").oninput = draw;
-  $("occ").textContent = `largest change ${(maxDrop * 100).toFixed(1)} points`;
+  $("occ").textContent = `largest change ${maxDrop.toFixed(2)} log-odds`;
   setStep("explain", "done");
   const rep = $("report"); rep.disabled = false;
   rep.onclick = () => downloadReport({ kind, p, meta, rows, canvases: [$("c0"), $("c1"), $("c2")], name: meta.name || "image" });

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261212g">
 <style>
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
 @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
@@ -98,7 +98,7 @@
       <li><b>Classifier.</b> Standardisation and class-balanced L2 logistic regression. The regularisation strength is chosen by lesion-grouped 3-fold inner cross-validation on the training part only (dermoscopy) or on the official validation split (X-ray).</li>
       <li><b>Protocols.</b> Random 80/20 image split (5 seeds); lesion-grouped 5-fold cross-validation over all sites (5 seeds); leave-one-site-out over the four acquisition sources.</li>
       <li><b>Uncertainty.</b> 95% bootstrap intervals with 1,000 draws that resample whole lesions, so images of the same lesion are never split across draws.</li>
-      <li><b>Explanation.</b> Occlusion sensitivity: a 40-pixel patch filled with the ImageNet mean is slid over the input in 16-pixel steps, and the drop in predicted probability is mapped back to the image.</li>
+      <li><b>Explanation.</b> Occlusion sensitivity: a 40-pixel patch filled with the ImageNet mean is slid over the input in 16-pixel steps, and the change in predicted log-odds is mapped back to the image. Log-odds are used instead of probability because a probability close to 0 or 1 hardly moves even when an important region is hidden.</li>
     </ul>
   </div>
 </section>
@@ -138,7 +138,7 @@ docs/                    this website (GitHub Pages)</pre></div></div>
   </div>
 </section>
 </main>
-<script src="js/core.js"></script>
+<script src="js/core.js?v=20261212g"></script>
 <script>
 (async function () {
   const R = await fetch("derm_results.json").then(r => r.json()), X = await fetch("cxr_results.json").then(r => r.json());

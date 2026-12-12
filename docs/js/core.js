@@ -199,24 +199,35 @@ function preprocess(kind, img) {
 }
 
 /* ------------------------------------------------------------------ inference */
-async function predict(kind, tensor) {
+const runQueues = {};
+async function runModel(kind, feeds) {
   const s = await getSession(kind);
-  const out = await s.run({ image: new ort.Tensor("float32", tensor, [1, 3, 224, 224]) });
+  const prev = runQueues[kind] || Promise.resolve();
+  const job = prev.catch(() => {}).then(() => s.run(feeds));
+  runQueues[kind] = job.catch(() => {});
+  return job;
+}
+const logit = p => { const q = Math.min(1 - 1e-6, Math.max(1e-6, p)); return Math.log(q / (1 - q)); };
+async function predict(kind, tensor) {
+  await getSession(kind);   // loads ONNX Runtime before a tensor is built
+  const out = await runModel(kind, { image: new ort.Tensor("float32", tensor, [1, 3, 224, 224]) });
   return out[MODELS[kind].out].data[0];
 }
 /* Occlusion sensitivity: slide a patch filled with the ImageNet mean over the input and record how much the
    predicted probability drops. Positive values mark regions that push the prediction up. */
-async function occlusionMap(kind, tensor, base, { patch = 40, stride = 16, onProgress } = {}) {
-  const s = await getSession(kind), pos = [];
+async function occlusionMap(kind, tensor, base, { patch = 40, stride = 16, onProgress, shouldStop } = {}) {
+  await getSession(kind);
+  const pos = [], baseL = logit(base);
   for (let y = 0; y + patch <= 224; y += stride) for (let x = 0; x + patch <= 224; x += stride) pos.push([x, y]);
   const heat = new Float32Array(224 * 224), cnt = new Float32Array(224 * 224), B = 12;
   for (let i = 0; i < pos.length; i += B) {
     const chunk = pos.slice(i, i + B), batch = new Float32Array(chunk.length * 150528);
     chunk.forEach(([x0, y0], k) => { batch.set(tensor, k * 150528);
       for (let c = 0; c < 3; c++) for (let y = y0; y < y0 + patch; y++) batch.fill(0, k * 150528 + c * 50176 + y * 224 + x0, k * 150528 + c * 50176 + y * 224 + x0 + patch); });
-    const out = await s.run({ image: new ort.Tensor("float32", batch, [chunk.length, 3, 224, 224]) });
+    if (shouldStop && shouldStop()) throw new Error("cancelled");
+    const out = await runModel(kind, { image: new ort.Tensor("float32", batch, [chunk.length, 3, 224, 224]) });
     const pr = out[MODELS[kind].out].data;
-    chunk.forEach(([x0, y0], k) => { const d = base - pr[k];
+    chunk.forEach(([x0, y0], k) => { const d = baseL - logit(pr[k]);
       for (let y = y0; y < y0 + patch; y++) for (let x = x0; x < x0 + patch; x++) { heat[y * 224 + x] += d; cnt[y * 224 + x]++; } });
     if (onProgress) onProgress(Math.min(1, (i + B) / pos.length));
     await new Promise(r => setTimeout(r, 0));

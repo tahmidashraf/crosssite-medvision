@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261212g">
 </head>
 <body>
 <main>
@@ -44,8 +44,8 @@
   </div>
 </section>
 </main>
-<script src="js/core.js"></script>
-<script src="js/analysis.js"></script>
+<script src="js/core.js?v=20261212g"></script>
+<script src="js/analysis.js?v=20261212g"></script>
 <script>
 (function () {
   const HINT = {
@@ -66,7 +66,9 @@
     res.innerHTML = `<div class="steps"><span class="step run"><i></i>Reading ${file.name}</span></div>`;
     try {
       const img = await fileToImageData(file);
-      await runAnalysis(res, mode, img, { name: file.name, extra: [["File", file.name]] });
+      const meta = { name: file.name, extra: [["File", file.name]] };
+      meta.onSwitch = m => { setMode(m); runAnalysis(res, m, img, meta).catch(err => { res.innerHTML = `<div class="notice"><div><b>Could not analyse this file.</b> ${err.message}</div></div>`; }); };
+      await runAnalysis(res, mode, img, meta);
       res.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
     } catch (e) { res.innerHTML = `<div class="notice"><div><b>Could not analyse this file.</b> ${e.message}</div></div>`; }
   }

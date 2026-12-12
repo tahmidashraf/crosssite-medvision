@@ -185,42 +185,76 @@
   }
 
   function drawValidate(t, h) {
-    const c = C(), a = area(), S = SITES[h];
-    // left: held-out cards flow through a compact network into the ROC panel
-    const px = a.x + a.w * .5, pw = a.w * .48, ph = Math.min(a.h - 16, pw * 1.35 + 60), py = a.y + (a.h - ph) / 2;
-    const s = Math.min(a.w * .075, 34), mx = a.x + a.w * .33, my = a.y + a.h * .52, mr = Math.min(a.w, a.h) * .07;
-    // unseen cards fly into the trained model ...
-    for (let k = 0; k < 6; k++) { const im = bySite[h][k % 4], u = ((t * 1.3 + k / 6) % 1), x = lerp(a.x + 2, mx - mr - s * .6, ease(u)), y = lerp(a.y + a.h * (.25 + (k % 3) * .25) - s / 2, my - s / 2, ease(u));
-      card(im.raw, x, y, s * (1 - .45 * u), scol(h), Math.sin(u * Math.PI)); }
-    // ... and scores stream out to the ROC panel
-    for (let k = 0; k < 10; k++) { const u = ((t * 1.8 + k / 10) % 1); ctx.fillStyle = k % 3 ? c.acc : c.risk; ctx.globalAlpha = Math.sin(u * Math.PI);
-      ctx.beginPath(); ctx.arc(lerp(mx + mr, px - 4, u), my + Math.sin(u * 6 + k) * 6, 2.6, 0, 7); ctx.fill(); }
+    const c = C(), a = area(), S = SITES[h], sc = scol(h), cmp = compact();
+    // ---- results card on the right
+    const cw = cmp ? a.w * .6 : a.w * .58, cx0 = a.x + a.w - cw;
+    const chH = Math.min(a.h - 20, cw * 1.12 + 40), cy0 = a.y + (a.h - chH) / 2;
+    // ---- left: unseen images fly into the trained model, scores stream to the card
+    const mx = a.x + (cx0 - a.x) * .58, my = a.y + a.h * .5, mr = Math.min(cx0 - a.x, a.h) * .14, s = Math.min((cx0 - a.x) * .26, 34);
+    label(cmp ? S.short : `unseen · ${S.name}`, a.x + (cx0 - a.x) * .45, a.y + 16, { size: cmp ? 10 : 11, weight: 600, color: sc });
+    label(`${S.n.toLocaleString()} images`, a.x + (cx0 - a.x) * .45, a.y + 31, { size: cmp ? 9 : 10, font: "mono", color: c.mute });
+    for (let k = 0; k < 6; k++) { const im = bySite[h][k % 4], u = ((t * 1.3 + k / 6) % 1);
+      const x = lerp(a.x + 2, mx - mr - s * .5, ease(u)), y = lerp(a.y + a.h * (.24 + (k % 3) * .26) - s / 2, my - s / 2, ease(u));
+      card(im.raw, x, y, s * (1 - .45 * u), sc, Math.sin(u * Math.PI)); }
+    for (let k = 0; k < 12; k++) { const u = ((t * 1.7 + k / 12) % 1); ctx.fillStyle = k % 4 ? sc : c.acc; ctx.globalAlpha = .85 * Math.sin(u * Math.PI);
+      ctx.beginPath(); ctx.arc(lerp(mx + mr, cx0 - 4, u), my + Math.sin(u * 7 + k) * 7, 2.4, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     for (let k = 0; k < 2; k++) { const u = ((t * 1.2) + k / 2) % 1; ctx.strokeStyle = c.acc; ctx.globalAlpha = (1 - u) * .45; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, mr + u * mr * .8, 0, 7); ctx.stroke(); }
-    ctx.globalAlpha = 1; ctx.fillStyle = c.acc; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-    label("Model", mx, my - 1, { size: 11, weight: 600, color: "#fff" }); label("3 sites", mx, my + 12, { size: 9.5, font: "mono", color: "#fff" });
-    label(compact() ? S.name : `unseen site · ${S.name}`, a.x + a.w * .24, a.y + 14, { size: compact() ? 10.5 : 11, weight: 600, color: scol(h) });
-    label(compact() ? `${S.n.toLocaleString()} images` : `${S.n.toLocaleString()} images, ${S.pos} malignant`, a.x + a.w * .24, a.y + 29, { size: compact() ? 9.5 : 10.5, font: "mono", color: c.mute });
-    // ROC panel
-    ctx.fillStyle = c.surf; ctx.strokeStyle = c.line; ctx.lineWidth = 1; rr(px, py, pw, ph, 12); ctx.fill(); ctx.stroke();
-    const gx = px + 30, gy = py + 26, gw = pw - 44, gh = Math.max(ph * .4, ph - 26 - 118);
-    ctx.strokeStyle = c.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = c.mute; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
-    label("ROC", gx, gy - 10, { size: 11, weight: 600, color: c.text, align: "left" });
-    const draw = (auc, col, k, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
-      for (let i = 0; i <= 60 * k; i++) { const f = i / 60, xx = gx + f * gw, yy = gy + gh - roc(auc, f) * gh; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); };
-    const kSeen = ease(seg(t, .08, .45)), kUn = ease(seg(t, .35, .8));
-    draw(S.seen, c.mute, kSeen, 1.6); draw(S.auc, scol(h), kUn, 2.8);
-    if (kUn > 0) { ctx.fillStyle = scol(h); ctx.globalAlpha = .12; ctx.beginPath(); ctx.moveTo(gx, gy + gh);
-      for (let i = 0; i <= 60 * kUn; i++) { const f = i / 60; ctx.lineTo(gx + f * gw, gy + gh - roc(S.auc, f) * gh); } ctx.lineTo(gx + gw * kUn, gy + gh); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
-    // numbers and drop bar
-    const ny = gy + gh + 26, val = S.auc * easeOut(seg(t, .4, .85));
-    label(compact() ? "unseen AUROC" : "unseen-site AUROC", gx, ny, { size: 10.5, color: c.mute, align: "left" });
-    label(val.toFixed(3), gx, ny + 26, { size: Math.min(24, pw * .13), weight: 600, font: "mono", color: S.auc < S.seen - .02 ? c.risk : c.text, align: "left" });
-    label(`seen in training: ${S.seen.toFixed(3)}`, gx, ny + 46, { size: compact() ? 9.5 : 11, font: "mono", color: c.mute, align: "left" });
-    const drop = S.seen - S.auc, kd = easeOut(seg(t, .7, .95));
-    if (kd > 0) { ctx.globalAlpha = kd; label(`${drop >= 0 ? "−" : "+"}${Math.abs(drop).toFixed(3)} at a new site`, gx, ny + 64, { size: compact() ? 10 : 11.5, weight: 600, font: "mono", color: drop > .02 ? c.risk : c.good, align: "left" }); ctx.globalAlpha = 1; }
-    label(compact() ? "binormal fit" : "smoothed binormal curve at the measured AUROC", px + pw / 2, py + ph - 8, { size: 9.5, color: c.mute });
+    ctx.globalAlpha = 1; const mg = ctx.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .2, mx, my, mr);
+    mg.addColorStop(0, c.acc); mg.addColorStop(1, c.acc); ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+    label("Model", mx, my - 1, { size: cmp ? 9.5 : 11, weight: 600, color: "#fff" }); label("3 sites", mx, my + 12, { size: cmp ? 8.5 : 9.5, font: "mono", color: "#fff" });
+
+    // ---- card body
+    ctx.save(); ctx.shadowColor = "rgba(16,24,40,.14)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = c.surf; rr(cx0, cy0, cw, chH, 16); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1; rr(cx0, cy0, cw, chH, 16); ctx.stroke();
+    const pad = cmp ? 12 : 16, ix = cx0 + pad, iw = cw - pad * 2;
+    // header
+    ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(ix + 5, cy0 + pad + 7, 5, 0, 7); ctx.fill();
+    const pt = `HELD OUT · ${S.short.toUpperCase()}`; ctx.font = `600 10px ${c.mono}`; const pw2 = ctx.measureText(pt).width + 14;
+    ctx.font = `600 12px ${c.sans}`; const longH = ix + 16 + ctx.measureText("Leave-one-site-out test").width + 10 < cx0 + cw - pad - pw2;
+    label(!cmp && longH ? "Leave-one-site-out test" : "Unseen-site test", ix + 16, cy0 + pad + 11, { size: cmp ? 10.5 : 12, weight: 600, color: c.text, align: "left" });
+    if (!cmp) pill(pt, cx0 + cw - pad - pw2 / 2, cy0 + pad + 7, sc);
+    // ROC chart (square)
+    const side = Math.min(iw - 22, chH - (cmp ? 118 : 132)), gx = ix + 22 + (iw - 22 - side) / 2, gy = cy0 + pad + 28, X = f => gx + f * side, Y = v => gy + side - v * side;
+    ctx.strokeStyle = cssVar("--grid"); ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const v = k / 4; ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(1), Y(v)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(X(v), Y(0)); ctx.lineTo(X(v), Y(1)); ctx.stroke(); }
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1.2; rr(X(0), Y(1), side, side, 4); ctx.stroke();
+    ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(1), Y(1)); ctx.stroke(); ctx.setLineDash([]);
+    label("1 − specificity", X(.5), Y(0) + 14, { size: 9.5, color: c.mute });
+    ctx.save(); ctx.translate(gx - 10, Y(.5)); ctx.rotate(-Math.PI / 2); label("sensitivity", 0, 0, { size: 9.5, color: c.mute }); ctx.restore();
+    const kSeen = ease(seg(t, .08, .42)), kUn = ease(seg(t, .3, .78)), N = 64;
+    const path = (auc, k) => { ctx.beginPath(); for (let i = 0; i <= N * k; i++) { const f = i / N, xx = X(f), yy = Y(roc(auc, f)); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } };
+    // seen curve: thin dashed grey
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = c.mute; ctx.lineWidth = 1.6; path(S.seen, kSeen); ctx.stroke(); ctx.setLineDash([]);
+    // unseen curve: gradient area + gradient stroke + glowing head
+    if (kUn > 0) {
+      const ag = ctx.createLinearGradient(0, Y(1), 0, Y(0)); ag.addColorStop(0, sc); ag.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.save(); ctx.globalAlpha = .22; path(S.auc, kUn); ctx.lineTo(X(kUn), Y(0)); ctx.lineTo(X(0), Y(0)); ctx.closePath(); ctx.fillStyle = ag; ctx.fill(); ctx.restore();
+      const sg = ctx.createLinearGradient(X(0), 0, X(1), 0); sg.addColorStop(0, sc); sg.addColorStop(1, c.acc);
+      ctx.strokeStyle = sg; ctx.lineWidth = 3; ctx.lineCap = "round"; path(S.auc, kUn); ctx.stroke(); ctx.lineCap = "butt";
+      const hf = t < .78 ? kUn : (t * 1.4) % 1, hx = X(hf), hy = Y(roc(S.auc, hf));
+      const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, 14); glow.addColorStop(0, sc); glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = .55; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(hx, hy, 14, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = c.surf; ctx.strokeStyle = sc; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    // AUC chip inside the chart
+    const val = S.auc * easeOut(seg(t, .4, .85));
+    if (t > .38) { ctx.globalAlpha = easeOut(seg(t, .38, .5)); const chip = `AUC ${val.toFixed(3)}`; ctx.font = `600 ${cmp ? 11 : 12.5}px ${c.mono}`;
+      const w = ctx.measureText(chip).width + 16; ctx.fillStyle = sc; rr(X(1) - w - 6, Y(0) - 30, w, 22, 11); ctx.fill();
+      label(chip, X(1) - w / 2 - 6, Y(0) - 15, { size: cmp ? 11 : 12.5, weight: 600, font: "mono", color: "#fff" }); ctx.globalAlpha = 1; }
+    // meters: seen vs unseen on a 0.5-1.0 scale
+    const my0 = Y(0) + (cmp ? 26 : 30), bw = iw - (cmp ? 76 : 92), bx = ix + (cmp ? 52 : 62), bh = cmp ? 8 : 9, kb = easeOut(seg(t, .45, .9));
+    [["seen", S.seen, c.mute], ["unseen", S.auc, sc]].forEach(([lab, v, col], i) => { const yy = my0 + i * (cmp ? 18 : 21);
+      label(lab, ix, yy + bh - 1, { size: cmp ? 9.5 : 10.5, color: c.t2, align: "left" });
+      ctx.fillStyle = c.surf3; rr(bx, yy, bw, bh, bh / 2); ctx.fill();
+      ctx.fillStyle = col; rr(bx, yy, bw * clamp((v - .5) / .5) * kb, bh, bh / 2); ctx.fill();
+      label((v * kb + (1 - kb) * .5).toFixed(3), ix + iw, yy + bh - 1, { size: cmp ? 9.5 : 10.5, weight: 600, font: "mono", color: c.text, align: "right" }); });
+    const drop = S.seen - S.auc, kd = easeOut(seg(t, .78, .95));
+    if (kd > 0 && Math.abs(drop) > .005) { ctx.globalAlpha = kd; const tx = `${drop > 0 ? "▼" : "▲"} ${Math.abs(drop).toFixed(3)} at a new site`;
+      ctx.font = `600 ${cmp ? 10 : 11}px ${c.mono}`; const w = ctx.measureText(tx).width + 16, by = my0 + (cmp ? 40 : 46);
+      ctx.fillStyle = drop > .02 ? cssVar("--risk-soft") : cssVar("--accent-soft"); rr(ix + iw / 2 - w / 2, by - 11, w, 20, 10); ctx.fill();
+      label(tx, ix + iw / 2, by + 3, { size: cmp ? 10 : 11, weight: 600, font: "mono", color: drop > .02 ? c.risk : c.good }); ctx.globalAlpha = 1; }
   }
 
   function drawExplain(t, h) {

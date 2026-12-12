@@ -7,7 +7,7 @@
     cxr: { pos: ["pneumonia", "pneu", "abnormal", "positive", "pos", "1"], neg: ["normal", "healthy", "negative", "neg", "0"] },
   };
   const NAMES = { derm: ["malignant", "benign"], cxr: ["pneumonia", "normal"] };
-  let mode = "derm", items = [], csvMap = null, running = false, derm = null;
+  let mode = "derm", items = [], csvMap = null, csvText = null, derm = null, runId = 0, ciCache = null;
   const $ = id => document.getElementById(id);
   fetch("derm_results.json").then(r => r.json()).then(d => { derm = d; });
 
@@ -33,23 +33,24 @@
   function setStatus(t) { $("status").innerHTML = t; }
 
   async function process() {
-    if (running || !items.length) return;
-    running = true; $("prog").hidden = false;
+    if (!items.length) return;
+    const my = ++runId, list = items; ciCache = null; $("prog").hidden = false;
     const bar = $("prog").firstElementChild, t0 = performance.now();
     // start downloading demo images in parallel; local files are decoded one at a time to limit memory
     items.forEach(it => { if (it.p == null && it.url && !it.pending) it.pending = urlToImageData(it.url); });
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
+    for (let i = 0; i < list.length; i++) {
+      if (my !== runId) return;
+      const it = list[i];
       if (it.p == null) {
         try { const img = it.file ? await fileToImageData(it.file) : await (it.pending || urlToImageData(it.url)); it.pending = null;
           it.p = await predict(mode, preprocess(mode, img).tensor); }
         catch (e) { it.error = e.message; }
       }
-      bar.style.width = ((i + 1) / items.length * 100) + "%";
-      setStatus(`Analysing ${i + 1} of ${items.length} images… <span class="faint">${((performance.now() - t0) / 1000).toFixed(1)} s</span>`);
+      if (my !== runId) return;
+      bar.style.width = ((i + 1) / list.length * 100) + "%";
+      setStatus(`Analysing ${i + 1} of ${list.length} images… <span class="faint">${((performance.now() - t0) / 1000).toFixed(1)} s</span>`);
       if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
     }
-    running = false;
     const ok = items.filter(i => i.p != null), lab = ok.filter(i => i.label != null);
     setStatus(`Done: ${ok.length} images analysed in ${((performance.now() - t0) / 1000).toFixed(1)} s` +
       (items.length - ok.length ? `, ${items.length - ok.length} could not be read` : "") +
@@ -64,10 +65,10 @@
   }
   const isImage = f => /\.(jpe?g|png|bmp|webp|dcm)$/i.test(f.name) || f.type.startsWith("image/");
   $("folder").onchange = e => { const fs = [...e.target.files].filter(isImage);
-    load(fs.map(f => ({ name: f.name, file: f, label: labelFromPath(f.webkitRelativePath || f.name), p: null }))); };
+    load(fs.map(f => { const rel = f.webkitRelativePath || f.name; return { name: f.name, file: f, rel, label: labelFromPath(rel), p: null }; })); };
   $("files").onchange = e => load([...e.target.files].filter(isImage).map(f => ({ name: f.name, file: f, label: null, p: null })));
-  $("csv").onchange = async e => { const f = e.target.files[0]; if (!f) return; csvMap = parseCSV(await f.text());
-    setStatus(`Labels loaded for ${csvMap.size / 2 | 0} files.`); if (items.length) { applyCSV(); render(false); } };
+  $("csv").onchange = async e => { const f = e.target.files[0]; if (!f) return; csvText = await f.text(); csvMap = parseCSV(csvText);
+    setStatus(`Labels loaded for ${csvMap.size / 2 | 0} files.`); if (items.length) { applyCSV(); ciCache = null; if (items.some(i => i.p != null)) render(true); } };
   $("demo").onclick = async () => {
     if (mode === "cxr") {
       const m = await fetch("samples/cxr_set/manifest.json").then(r => r.json());
@@ -81,9 +82,11 @@
     $("demoNote").hidden = false;
   };
   ["folder", "files"].forEach(id => $(id).addEventListener("change", () => { $("demoNote").hidden = true; }));
-  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (running) return; mode = b.dataset.m;
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (mode === b.dataset.m) return; mode = b.dataset.m;
     document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-selected", x === b));
-    items.forEach(i => { i.p = null; }); if (items.length) process(); });
+    if (csvText) csvMap = parseCSV(csvText);
+    items.forEach(i => { i.p = null; i.error = null; if (i.rel) i.label = labelFromPath(i.rel); }); applyCSV();
+    if (items.length) process(); });
   $("thr").oninput = () => render(false);
 
   // ------------------------------------------------------------------ rendering
@@ -99,8 +102,10 @@
     L.forEach(i => { const hat = i.p >= thr ? 1 : 0; if (hat && i.label) tp++; else if (hat) fp++; else if (i.label) fn++; else tn++; });
     const sen = tp / (tp + fn), spe = tn / (tn + fp), ppv = tp / (tp + fp), npv = tn / (tn + fn);
     const both = P > 0 && N > 0, auc = both ? auroc(y, p) : NaN;
-    if (animate && both) { const ci = bootstrapAuc(y, p, 1000); $("kAucs").textContent = `95% CI ${f3(ci[0])}–${f3(ci[1])}` + (P < 10 || N < 10 ? " · small sample" : ""); countUp($("kAuc"), auc); }
-    else if (!both) { $("kAuc").textContent = "–"; $("kAucs").textContent = "needs both classes"; }
+    if (both) { if (!ciCache) ciCache = bootstrapAuc(y, p, 1000);
+      $("kAucs").textContent = `95% CI ${f3(ciCache[0])}–${f3(ciCache[1])}` + (P < 10 || N < 10 ? " · small sample" : "");
+      if (animate) countUp($("kAuc"), auc); else $("kAuc").textContent = f3(auc); }
+    else { $("kAuc").textContent = "–"; $("kAucs").textContent = L.length ? "needs both classes" : "add labels to compute"; }
     $("kSen").textContent = pct(sen); $("kSens").textContent = `${tp} of ${tp + fn} ${posName} found`;
     $("kSpe").textContent = pct(spe); $("kSpes").textContent = `${tn} of ${tn + fp} ${negName} cleared`;
     // confusion matrix
