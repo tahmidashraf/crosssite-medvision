@@ -1,0 +1,126 @@
+[
+ {
+  "name": "0_0",
+  "site": "rosendahl",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "p": 0.9684,
+  "heat": true,
+  "max_change": 0.0301
+ },
+ {
+  "name": "0_1",
+  "site": "rosendahl",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "0_2",
+  "site": "rosendahl",
+  "dx": "bcc",
+  "label": "Basal cell carcinoma",
+  "malignant": true
+ },
+ {
+  "name": "0_3",
+  "site": "rosendahl",
+  "dx": "bkl",
+  "label": "Benign keratosis",
+  "malignant": false
+ },
+ {
+  "name": "1_0",
+  "site": "vidir_modern",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "p": 0.7722,
+  "heat": true,
+  "max_change": 0.1543
+ },
+ {
+  "name": "1_1",
+  "site": "vidir_modern",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "1_2",
+  "site": "vidir_modern",
+  "dx": "bkl",
+  "label": "Benign keratosis",
+  "malignant": false
+ },
+ {
+  "name": "1_3",
+  "site": "vidir_modern",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "2_0",
+  "site": "vidir_molemax",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false,
+  "p": 0.0048,
+  "heat": true,
+  "max_change": 0.0155
+ },
+ {
+  "name": "2_1",
+  "site": "vidir_molemax",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "2_2",
+  "site": "vidir_molemax",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true
+ },
+ {
+  "name": "2_3",
+  "site": "vidir_molemax",
+  "dx": "bkl",
+  "label": "Benign keratosis",
+  "malignant": false
+ },
+ {
+  "name": "3_0",
+  "site": "vienna_dias",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "p": 0.6063,
+  "heat": true,
+  "max_change": 0.1813
+ },
+ {
+  "name": "3_1",
+  "site": "vienna_dias",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "3_2",
+  "site": "vienna_dias",
+  "dx": "nv",
+  "label": "Naevus",
+  "malignant": false
+ },
+ {
+  "name": "3_3",
+  "site": "vienna_dias",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true
+ }
+]

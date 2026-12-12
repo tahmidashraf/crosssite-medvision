@@ -25,10 +25,13 @@
         <a class="btn" href="validate.html">Validate on your data</a>
       </div>
     </div>
-    <div class="hero-stage" aria-label="Animation: images from four sites train the model while one site is held out for testing">
-      <canvas id="stage"></canvas>
-      <div class="stage-caption"><span id="capL">Leave-one-site-out validation</span><span id="capR" class="mono"></span></div>
-      <div class="stage-legend" id="legend"></div>
+    <div>
+      <div class="hero-stage" aria-label="Animation of the validation pipeline: acquire, preprocess, learn, validate on an unseen site, explain">
+        <div class="scene-steps" id="sceneSteps"></div>
+        <canvas id="stage"></canvas>
+        <div class="stage-legend" id="legend"></div>
+      </div>
+      <p class="scene-caption" id="sceneCap" aria-live="polite"></p>
     </div>
   </div>
 </section>

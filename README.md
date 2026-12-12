@@ -53,7 +53,7 @@ What the numbers show:
 
 | Page | What it does |
 |---|---|
-| [Overview](https://tahmidashraf.github.io/crosssite-medvision/) | Animated leave-one-site-out diagram driven by the real per-site results, headline numbers, pipeline |
+| [Overview](https://tahmidashraf.github.io/crosssite-medvision/) | Five-scene animation built from real images and results (acquire, preprocess, learn, validate on the held-out site, explain), cycling through all four sites; headline numbers, pipeline |
 | [Sample results](https://tahmidashraf.github.io/crosssite-medvision/samples.html) | Dermoscopy and chest X-ray cases analysed live: preprocessing, probability, occlusion explanation, and the Python reference value for each file |
 | [Analyse an image](https://tahmidashraf.github.io/crosssite-medvision/studio.html) | Upload a JPEG, PNG or uncompressed DICOM; animated probability gauge, explanation map with adjustable opacity, downloadable HTML report |
 | [Validate on your data](https://tahmidashraf.github.io/crosssite-medvision/validate.html) | External validation for another site: load a labelled folder (one sub-folder per class) or images plus a CSV, and get AUROC with a bootstrap interval, sensitivity and specificity at an adjustable threshold, ROC curve, confusion matrix, score distributions and a CSV of predictions. A demo set of 80 held-out PneumoniaMNIST test images is included |
@@ -74,6 +74,7 @@ scripts/05_figures.py        figures from results/*.json
 scripts/06_samples.py        dermoscopy sample images with Python reference predictions
 scripts/07_export_cxr_onnx.py   chest X-ray model -> docs/model/cxr_pneumonia.onnx, X-ray samples
 scripts/08_demo_set.py       80 held-out PneumoniaMNIST test images for the validation demo
+scripts/09_anim_assets.py    thumbnails and occlusion maps for the overview animation
 results/                     derm_results.json, cxr_results.json
 docs/                        five-page website (css/, js/), ONNX models, samples, figures
 ```
