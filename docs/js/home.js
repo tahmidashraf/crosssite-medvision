@@ -183,25 +183,67 @@
     label(`${(TOTAL - SITES[h].n).toLocaleString()} training images · 3 sites`, a.x + a.w - 4, a.y + 14, { size: 11, font: "mono", color: c.mute, align: "right" });
   }
 
+  // model emblem: rotating orbit with the training sites, gradient hexagon, white network glyph with pulsing signals
+  function drawEmblem(x, y, r, t, sites) {
+    const c = C(), R = r * 1.45, rot = t * 1.6;
+    // soft halo
+    const halo = ctx.createRadialGradient(x, y, r * .6, x, y, R * 1.25); halo.addColorStop(0, cssVar("--accent-soft")); halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, R * 1.25, 0, 7); ctx.fill();
+    // orbit ring + training-site satellites
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot * .35); ctx.setLineDash([2, 5]); ctx.strokeStyle = c.acc; ctx.globalAlpha = .55; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.stroke(); ctx.restore(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    sites.forEach((si, i) => { const ang = rot + i * Math.PI * 2 / sites.length, sx = x + Math.cos(ang) * R, sy = y + Math.sin(ang) * R;
+      ctx.fillStyle = c.surf; ctx.beginPath(); ctx.arc(sx, sy, 5.2, 0, 7); ctx.fill(); ctx.fillStyle = scol(si); ctx.beginPath(); ctx.arc(sx, sy, 3.6, 0, 7); ctx.fill(); });
+    // rounded hexagon with gradient
+    const hex = () => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a0 = Math.PI / 6 + i * Math.PI / 3, a1 = a0 + Math.PI / 3;
+        const p0 = [x + Math.cos(a0) * r, y + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, y + Math.sin(a1) * r];
+        const m = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; if (i === 0) ctx.moveTo(m[0], m[1]); ctx.arcTo(p1[0], p1[1], x + Math.cos(a1 + Math.PI / 3) * r, y + Math.sin(a1 + Math.PI / 3) * r, r * .22); }
+      ctx.closePath(); };
+    ctx.save(); ctx.shadowColor = "rgba(11,143,128,.35)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+    const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, c.acc); g.addColorStop(1, c.ref);
+    hex(); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    // glossy top highlight
+    ctx.save(); hex(); ctx.clip(); const gl = ctx.createLinearGradient(0, y - r, 0, y); gl.addColorStop(0, "rgba(255,255,255,.28)"); gl.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = gl; ctx.fillRect(x - r, y - r, r * 2, r); ctx.restore();
+    // network glyph
+    const L0 = [-.34, 0, .34].map(d => [x - r * .48, y + d * r]), L1 = [-.2, .2].map(d => [x, y + d * r]), L2 = [[x + r * .48, y]];
+    const edges = []; L0.forEach(p => L1.forEach(q => edges.push([p, q]))); L1.forEach(p => L2.forEach(q => edges.push([p, q])));
+    const act = Math.floor((t * 8) % edges.length);
+    edges.forEach(([p, q], i) => { ctx.strokeStyle = "#fff"; ctx.globalAlpha = i === act || i === (act + 3) % edges.length ? .95 : .4; ctx.lineWidth = i === act ? 1.8 : 1.1;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+    [...L0, ...L1, ...L2].forEach(([px, py], i) => { const big = i === 5; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py, big ? r * .11 : r * .085, 0, 7); ctx.fill(); });
+  }
+
   function drawValidate(t, h) {
     const c = C(), a = area(), S = SITES[h], sc = scol(h), cmp = compact();
     // ---- results card on the right
     const cw = cmp ? a.w * .6 : a.w * .58, cx0 = a.x + a.w - cw;
     const chH = Math.min(a.h - 20, cw * 1.12 + 40), cy0 = a.y + (a.h - chH) / 2;
     // ---- left: unseen images fly into the trained model, scores stream to the card
-    const mx = a.x + (cx0 - a.x) * .58, my = a.y + a.h * .5, mr = Math.min(cx0 - a.x, a.h) * .14, s = Math.min((cx0 - a.x) * .26, 34);
-    label(cmp ? S.short : `unseen · ${S.name}`, a.x + (cx0 - a.x) * .45, a.y + 16, { size: cmp ? 10 : 11, weight: 600, color: sc });
-    label(`${S.n.toLocaleString()} images`, a.x + (cx0 - a.x) * .45, a.y + 31, { size: cmp ? 9 : 10, font: "mono", color: c.mute });
-    for (let k = 0; k < 6; k++) { const im = bySite[h][k % 4], u = ((t * 1.3 + k / 6) % 1);
-      const x = lerp(a.x + 2, mx - mr - s * .5, ease(u)), y = lerp(a.y + a.h * (.24 + (k % 3) * .26) - s / 2, my - s / 2, ease(u));
-      card(im.raw, x, y, s * (1 - .45 * u), sc, Math.sin(u * Math.PI)); }
-    for (let k = 0; k < 12; k++) { const u = ((t * 1.7 + k / 12) % 1); ctx.fillStyle = k % 4 ? sc : c.acc; ctx.globalAlpha = .85 * Math.sin(u * Math.PI);
-      ctx.beginPath(); ctx.arc(lerp(mx + mr, cx0 - 4, u), my + Math.sin(u * 7 + k) * 7, 2.4, 0, 7); ctx.fill(); }
+    const L = cx0 - a.x, my = cy0 + chH / 2, mr = Math.max(16, Math.min(L * .17, a.h * .095, 40)), mx = a.x + L * .62, s = Math.min(L * .2, 30);
+    const train = [0, 1, 2, 3].filter(i => i !== h);
+    label(cmp ? S.short : `unseen · ${S.name}`, mx - L * .14, a.y + 16, { size: cmp ? 10 : 11, weight: 600, color: sc });
+    label(`${S.n.toLocaleString()} images`, mx - L * .14, a.y + 31, { size: cmp ? 9 : 10, font: "mono", color: c.mute });
+    // three straight lanes converging on the emblem's left edge
+    const lanes = [-1, 0, 1].map(k => my + k * Math.min(a.h * .2, mr * 2.6));
+    ctx.strokeStyle = sc; ctx.globalAlpha = .18; ctx.lineWidth = 1.2; ctx.setLineDash([3, 5]);
+    lanes.forEach(ly => { ctx.beginPath(); ctx.moveTo(a.x + 2, ly); ctx.quadraticCurveTo(mx - mr * 2.2, ly, mx - mr * 1.05, my); ctx.stroke(); });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    for (let k = 0; k < 6; k++) { const im = bySite[h][k % 4], u = ((t * 1.3 + k / 6) % 1), e = ease(u), ly = lanes[k % 3];
+      const px = (1 - e) * (1 - e) * (a.x + 2) + 2 * (1 - e) * e * (mx - mr * 2.2) + e * e * (mx - mr * 1.05);
+      const py = (1 - e) * (1 - e) * ly + 2 * (1 - e) * e * ly + e * e * my, sz = s * (1 - .55 * e);
+      card(im.raw, px - sz / 2, py - sz / 2, sz, sc, Math.min(1, Math.sin(u * Math.PI) * 1.6)); }
+    // straight score rail from the emblem to the results card
+    const rx0 = mx + mr * 1.1, rx1 = cx0 - 6;
+    ctx.strokeStyle = c.line; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(rx0, my); ctx.lineTo(rx1, my); ctx.stroke();
+    for (let k = 0; k < 6; k++) { const u = ((t * 1.1 + k / 6) % 1); ctx.fillStyle = k % 2 ? sc : c.acc; ctx.globalAlpha = Math.sin(u * Math.PI);
+      ctx.beginPath(); ctx.arc(lerp(rx0, rx1, u), my, 3, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
-    for (let k = 0; k < 2; k++) { const u = ((t * 1.2) + k / 2) % 1; ctx.strokeStyle = c.acc; ctx.globalAlpha = (1 - u) * .45; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, mr + u * mr * .8, 0, 7); ctx.stroke(); }
-    ctx.globalAlpha = 1; const mg = ctx.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .2, mx, my, mr);
-    mg.addColorStop(0, c.acc); mg.addColorStop(1, c.acc); ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
-    label("Model", mx, my - 1, { size: cmp ? 9.5 : 11, weight: 600, color: "#fff" }); label("3 sites", mx, my + 12, { size: cmp ? 8.5 : 9.5, font: "mono", color: "#fff" });
+    ctx.fillStyle = c.line; ctx.beginPath(); ctx.moveTo(rx1 + 1, my); ctx.lineTo(rx1 - 6, my - 4); ctx.lineTo(rx1 - 6, my + 4); ctx.closePath(); ctx.fill();
+    drawEmblem(mx, my, mr, t, train);
+    label("Model", mx, my + mr * 1.55 + 14, { size: cmp ? 10.5 : 12, weight: 700, color: c.text });
+    label("trained on 3 sites", mx, my + mr * 1.55 + 28, { size: cmp ? 9 : 10, font: "mono", color: c.mute });
 
     // ---- card body
     ctx.save(); ctx.shadowColor = "rgba(16,24,40,.14)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
