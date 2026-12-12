@@ -64,10 +64,12 @@
   function size() { const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
   size(); addEventListener("resize", size);
+  const sceneBox = document.getElementById("sceneBox");
+  if (window.ResizeObserver) new ResizeObserver(() => size()).observe(cv.parentElement);
   const C = () => ({ text: cssVar("--text"), t2: cssVar("--text-2"), mute: cssVar("--text-3"), line: cssVar("--line-strong"), surf: cssVar("--surface"),
     surf3: cssVar("--surface-3"), acc: cssVar("--accent"), risk: cssVar("--risk"), good: cssVar("--good"), ref: cssVar("--ref"), sans: cssVar("--sans"), mono: cssVar("--mono") });
   const scol = i => cssVar(SITES[i].col);
-  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function rr(x, y, w, h, r) { w = Math.max(0, w); h = Math.max(0, h); r = Math.max(0, Math.min(r, w / 2, h / 2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function card(im, x, y, s, border, alpha = 1, rot = 0, lw = 2) {
     ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x + s / 2, y + s / 2); ctx.rotate(rot);
     ctx.shadowColor = "rgba(0,0,0,.18)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
@@ -82,8 +84,9 @@
     ctx.fillStyle = bg; rr(x - w / 2, y - 9, w, 18, 9); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.fillText(t, x, y + 3.5); }
 
   // ---------------- layout helpers (content area below the step bar)
-  const TOP = 44, compact = () => W < 480, BOT = () => (compact() ? 54 : 34);
-  const area = () => ({ x: 14, y: TOP, w: W - 28, h: H - TOP - BOT() });
+  const area = () => { const b = sceneBox.getBoundingClientRect(), c0 = cv.getBoundingClientRect();
+    return { x: b.left - c0.left + 4, y: b.top - c0.top + 4, w: b.width - 8, h: b.height - 8 }; };
+  const compact = () => area().w < 440;
   function gridPos(si, j) { const a = area(), colW = a.w / 4, s = Math.min(colW * .62, (a.h - 66) / 4.5);
     const top = a.y + Math.max(30, (a.h - (s * 4.36 + 46)) / 2 + 22); return { x: a.x + colW * si + (colW - s) / 2, y: top + j * (s * 1.12), s }; }
 
@@ -184,7 +187,7 @@
   function drawValidate(t, h) {
     const c = C(), a = area(), S = SITES[h];
     // left: held-out cards flow through a compact network into the ROC panel
-    const px = a.x + a.w * .5, pw = a.w * .48, py = a.y + 8, ph = a.h - 16;
+    const px = a.x + a.w * .5, pw = a.w * .48, ph = Math.min(a.h - 16, pw * 1.35 + 60), py = a.y + (a.h - ph) / 2;
     const s = Math.min(a.w * .075, 34), mx = a.x + a.w * .33, my = a.y + a.h * .52, mr = Math.min(a.w, a.h) * .07;
     // unseen cards fly into the trained model ...
     for (let k = 0; k < 6; k++) { const im = bySite[h][k % 4], u = ((t * 1.3 + k / 6) % 1), x = lerp(a.x + 2, mx - mr - s * .6, ease(u)), y = lerp(a.y + a.h * (.25 + (k % 3) * .25) - s / 2, my - s / 2, ease(u));
@@ -200,7 +203,7 @@
     label(compact() ? `${S.n.toLocaleString()} images` : `${S.n.toLocaleString()} images, ${S.pos} malignant`, a.x + a.w * .24, a.y + 29, { size: compact() ? 9.5 : 10.5, font: "mono", color: c.mute });
     // ROC panel
     ctx.fillStyle = c.surf; ctx.strokeStyle = c.line; ctx.lineWidth = 1; rr(px, py, pw, ph, 12); ctx.fill(); ctx.stroke();
-    const gx = px + 30, gy = py + 26, gw = pw - 44, gh = ph * .47;
+    const gx = px + 30, gy = py + 26, gw = pw - 44, gh = Math.max(ph * .4, ph - 26 - 118);
     ctx.strokeStyle = c.line; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = c.mute; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); ctx.stroke();
     label("ROC", gx, gy - 10, { size: 11, weight: 600, color: c.text, align: "left" });
@@ -228,14 +231,17 @@
     if (f.heatImg) { ctx.save(); rr(x, y, big, big, big * .1); ctx.clip(); ctx.beginPath();
       for (let i = 0; i < done; i++) { const cx = i % cells, cy = Math.floor(i / cells); ctx.rect(x + cx * cs - 1, y + cy * cs - 1, cs + 2, cs + 2); }
       if (t > .72) { ctx.rect(x, y, big, big); } ctx.clip(); ctx.globalAlpha = .9; ctx.drawImage(f.heatImg, x, y, big, big); ctx.restore(); ctx.globalAlpha = 1; }
-    if (sweep > 0 && sweep < 1) { const i = done, cx = i % cells, cy = Math.floor(i / cells), p = cs * 3.2;
+    if (sweep > 0 && sweep < 1) { const i = done, cx = i % cells, cy = Math.floor(i / cells), p = cs * 2.6;
+      ctx.save(); rr(x, y, big, big, big * .1); ctx.clip();
       ctx.fillStyle = c.surf3; ctx.globalAlpha = .92; rr(x + cx * cs - p / 2 + cs / 2, y + cy * cs - p / 2 + cs / 2, p, p, 4); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.strokeStyle = c.acc; ctx.lineWidth = 2; ctx.stroke(); }
+      ctx.strokeStyle = c.acc; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); }
     label(t < .72 ? `occluding patch ${Math.min(done + 1, cells * cells)} / ${cells * cells}` : "explanation map", x + big / 2, y + big + 18, { size: 11, font: "mono", color: c.mute });
     // gauge
     const gx = a.x + a.w * .78, gy = a.y + a.h * .48, r = Math.min(a.w * .15, a.h * .26), a0 = Math.PI * .8, a1 = Math.PI * 2.2, v = f.p * easeOut(seg(t, .2, .8));
-    ctx.lineCap = "round"; ctx.lineWidth = 12; ctx.strokeStyle = c.surf3; ctx.beginPath(); ctx.arc(gx, gy, r, a0, a1); ctx.stroke();
-    ctx.strokeStyle = f.p >= .5 ? c.risk : c.good; ctx.beginPath(); ctx.arc(gx, gy, r, a0, a0 + (a1 - a0) * v); ctx.stroke(); ctx.lineCap = "butt";
+    ctx.lineCap = "round"; ctx.lineWidth = 12; ctx.strokeStyle = c.line; ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(gx, gy, r, a0, a1); ctx.stroke();
+    ctx.globalAlpha = 1; if (v > .004) { ctx.strokeStyle = f.p >= .5 ? c.risk : c.good; ctx.beginPath(); ctx.arc(gx, gy, r, a0, a0 + (a1 - a0) * v); ctx.stroke(); }
+    const ta = a0 + (a1 - a0) * .5; ctx.lineCap = "butt"; ctx.lineWidth = 2; ctx.strokeStyle = c.mute;
+    ctx.beginPath(); ctx.moveTo(gx + Math.cos(ta) * (r - 11), gy + Math.sin(ta) * (r - 11)); ctx.lineTo(gx + Math.cos(ta) * (r + 11), gy + Math.sin(ta) * (r + 11)); ctx.stroke();
     label((v * 100).toFixed(1) + "%", gx, gy + 8, { size: 22, weight: 600, font: "mono", color: c.text });
     label("p(malignant)", gx, gy + 26, { size: 10.5, color: c.mute });
     label(`${f.label} · ${SITES[h].name}`, gx, gy + r + 26, { size: 11, weight: 600, color: c.t2 });
@@ -254,11 +260,30 @@
   function sceneStart(cyc, i) { return cyc * cycleDur + SCENES.slice(0, i).reduce((s, x) => s + x.dur, 0); }
   stepsEl.querySelectorAll("button").forEach(b => b.onclick = () => { const L = locate(clock); clock = sceneStart(Math.floor(clock / cycleDur), +b.dataset.i) + 1; if (reducedMotion()) render(); });
 
+  // full-screen ambient layer: dot grid, soft site-coloured data streams flowing into the scene area
+  const STREAMS = Array.from({ length: 14 }, (_, i) => { const r = rnd(900 + i); return { si: i % 4, y0: r(), bend: r() * 2 - 1, sp: .05 + r() * .06, off: r() }; });
+  function ambient(ts) {
+    const a = area(), cx = a.x + a.w / 2, cy = a.y + a.h / 2, narrow = W < 960;
+    ctx.fillStyle = cssVar("--grid");
+    for (let gx = 12; gx < W; gx += 26) for (let gy = 12; gy < H; gy += 26) ctx.fillRect(gx, gy, 1.5, 1.5);
+    STREAMS.forEach((s0, i) => {
+      const sx = narrow ? s0.y0 * W : -20, sy = narrow ? -20 : s0.y0 * H, ex = cx + (i % 5 - 2) * a.w * .08, ey = cy + (i % 3 - 1) * a.h * .1;
+      const qx = narrow ? sx + s0.bend * 80 : (sx + ex) / 2, qy = narrow ? (sy + ey) / 2 : sy + s0.bend * 120;
+      ctx.strokeStyle = scol(s0.si); ctx.globalAlpha = .07; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(qx, qy, ex, ey); ctx.stroke();
+      for (let k = 0; k < 3; k++) { const u = ((ts * s0.sp + s0.off + k / 3) % 1), pt = bez({ x: sx, y: sy }, { x: qx, y: qy }, { x: ex, y: ey }, u);
+        const inBox = pt.x > a.x && pt.x < a.x + a.w && pt.y > a.y && pt.y < a.y + a.h; if (inBox) continue;
+        const behindCopy = !narrow && pt.x < a.x - 24; ctx.globalAlpha = (behindCopy ? .14 : .35) * Math.sin(u * Math.PI); ctx.fillStyle = scol(s0.si); rr(pt.x - 3, pt.y - 3, 6, 6, 1.6); ctx.fill(); }
+    });
+    ctx.globalAlpha = 1;
+  }
+  const bez = (A0, Q, B0, t) => ({ x: (1 - t) * (1 - t) * A0.x + 2 * (1 - t) * t * Q.x + t * t * B0.x, y: (1 - t) * (1 - t) * A0.y + 2 * (1 - t) * t * Q.y + t * t * B0.y });
   function render() {
     const L = locate(clock), c = C();
     ctx.clearRect(0, 0, W, H);
     // faint dot grid background
-    ctx.fillStyle = cssVar("--grid"); for (let gx = 10; gx < W; gx += 22) for (let gy = TOP; gy < H - 10; gy += 22) ctx.fillRect(gx, gy, 1.5, 1.5);
+    ambient(clock / 1000);
+    if (area().w < 120 || area().h < 120) return;
     const intoScene = L.t * SCENES[L.i].dur;
     if (intoScene < FADE && clock > FADE) {
       const prevI = (L.i + SCENES.length - 1) % SCENES.length, prevHeld = L.i === 0 ? (L.held + 3) % 4 : L.held, k = intoScene / FADE;

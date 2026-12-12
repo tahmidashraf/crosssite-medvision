@@ -250,12 +250,12 @@ function drawGauge(canvas, p, threshold = 0.5, animate = true) {
   canvas.width = W * dpr; canvas.height = H * dpr; canvas.style.width = W + "px"; canvas.style.height = H + "px";
   const x = canvas.getContext("2d"); x.scale(dpr, dpr);
   const cx = W / 2, cy = 112, r = 78, a0 = Math.PI * .8, a1 = Math.PI * 2.2;
-  const hi = cssVar("--risk"), lo = cssVar("--good"), track = cssVar("--surface-3"), text = cssVar("--text"), mute = cssVar("--text-3");
+  const hi = cssVar("--risk"), lo = cssVar("--good"), track = cssVar("--line-strong"), text = cssVar("--text"), mute = cssVar("--text-3");
   const render = v => {
     x.clearRect(0, 0, W, H);
     x.lineCap = "round"; x.lineWidth = 16;
-    x.strokeStyle = track; x.beginPath(); x.arc(cx, cy, r, a0, a1); x.stroke();
-    x.strokeStyle = v >= threshold ? hi : lo; x.beginPath(); x.arc(cx, cy, r, a0, a0 + (a1 - a0) * v); x.stroke();
+    x.strokeStyle = track; x.globalAlpha = .6; x.beginPath(); x.arc(cx, cy, r, a0, a1); x.stroke(); x.globalAlpha = 1;
+    if (v > .004) { x.strokeStyle = v >= threshold ? hi : lo; x.beginPath(); x.arc(cx, cy, r, a0, a0 + (a1 - a0) * v); x.stroke(); }
     const ta = a0 + (a1 - a0) * threshold; x.strokeStyle = mute; x.lineWidth = 2;
     x.beginPath(); x.moveTo(cx + Math.cos(ta) * (r - 13), cy + Math.sin(ta) * (r - 13)); x.lineTo(cx + Math.cos(ta) * (r + 13), cy + Math.sin(ta) * (r + 13)); x.stroke();
     x.fillStyle = text; x.textAlign = "center"; x.font = `600 34px ${cssVar("--mono")}`; x.fillText((v * 100).toFixed(1) + "%", cx, cy + 10);

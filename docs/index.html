@@ -13,8 +13,9 @@
 <body>
 <main>
 <section class="hero">
+  <canvas id="stage" aria-hidden="true"></canvas>
   <div class="wrap hero-grid">
-    <div>
+    <div class="hero-copy">
       <p class="eyebrow">Medical image AI · external validation</p>
       <h1>Does the model still work at <em>a clinic it has never seen?</em></h1>
       <p class="lede">CrossSite MedVision trains computer-vision models on optical (dermoscopy) and radiologic (chest X-ray) images and tests them the way a hospital would need them tested: on data from a site that took no part in training. Clinicians and researchers can analyse a single image or check the model on their own labelled cases, and nothing leaves the browser.</p>
@@ -25,12 +26,10 @@
         <a class="btn" href="validate.html">Validate on your data</a>
       </div>
     </div>
-    <div>
-      <div class="hero-stage" aria-label="Animation of the validation pipeline: acquire, preprocess, learn, validate on an unseen site, explain">
-        <div class="scene-steps" id="sceneSteps"></div>
-        <canvas id="stage"></canvas>
-        <div class="stage-legend" id="legend"></div>
-      </div>
+    <div class="hero-scene" role="img" aria-label="Animation of the validation pipeline: acquire, preprocess, learn, validate on an unseen site, explain">
+      <div class="scene-steps" id="sceneSteps"></div>
+      <div class="scene-box" id="sceneBox"></div>
+      <div class="stage-legend" id="legend"></div>
       <p class="scene-caption" id="sceneCap" aria-live="polite"></p>
     </div>
   </div>
