@@ -1,0 +1,7 @@
+{
+ "variant": "colour_constancy",
+ "C": 0.01,
+ "n_train": 10015,
+ "n_malignant": 1954,
+ "trained_on": "all four HAM10000 acquisition sources"
+}

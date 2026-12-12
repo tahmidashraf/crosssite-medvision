@@ -1,0 +1,38 @@
+[
+ {
+  "file": "ISIC_0029319.jpg",
+  "dx": "mel",
+  "dx_label": "Melanoma",
+  "site": "Queensland"
+ },
+ {
+  "file": "ISIC_0032141.jpg",
+  "dx": "nv",
+  "dx_label": "Melanocytic naevus",
+  "site": "Queensland"
+ },
+ {
+  "file": "ISIC_0033238.jpg",
+  "dx": "mel",
+  "dx_label": "Melanoma",
+  "site": "Vienna, ViDIR"
+ },
+ {
+  "file": "ISIC_0024618.jpg",
+  "dx": "nv",
+  "dx_label": "Melanocytic naevus",
+  "site": "Vienna, ViDIR"
+ },
+ {
+  "file": "ISIC_0025472.jpg",
+  "dx": "mel",
+  "dx_label": "Melanoma",
+  "site": "Vienna, DIAS"
+ },
+ {
+  "file": "ISIC_0029313.jpg",
+  "dx": "nv",
+  "dx_label": "Melanocytic naevus",
+  "site": "Vienna, DIAS"
+ }
+]

@@ -1,0 +1,10 @@
+numpy
+pandas
+scikit-learn
+opencv-python-headless
+torch
+torchvision
+medmnist
+matplotlib
+onnx
+onnxruntime
