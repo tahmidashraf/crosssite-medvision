@@ -21,7 +21,6 @@
   kio.observe(document.querySelector(".kpis"));
   const steps = [...document.querySelectorAll(".pipe-step")];
   const pio = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; pio.disconnect();
-    document.getElementById("pipeFill").style.width = "100%";
     steps.forEach((s, i) => setTimeout(() => s.classList.add("on"), reducedMotion() ? 0 : 250 + i * 320));
   }), { threshold: .35 });
   pio.observe(document.getElementById("pipeline"));

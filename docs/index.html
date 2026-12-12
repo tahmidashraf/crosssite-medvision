@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/app.css?v=20261212g">
+<link rel="stylesheet" href="css/app.css?v=20261212h">
 </head>
 <body>
 <main>
@@ -77,11 +77,10 @@
     <h2 class="section-title reveal">From image to validated prediction</h2>
     <p class="section-lede reveal">The same steps run in the Python research code and, for analysis, in your browser. The browser reproduces the Python predictions to within about two percentage points.</p>
     <div class="pipeline" id="pipeline">
-      <div class="pipe-line"><i id="pipeFill"></i></div>
-      <div class="pipe-step"><div class="n">1</div><h4>Ingest</h4><p>JPEG, PNG or DICOM; site and label metadata kept with every image.</p></div>
-      <div class="pipe-step"><div class="n">2</div><h4>Preprocess</h4><p>Colour constancy or grayscale conversion, centre crop, area resampling.</p></div>
-      <div class="pipe-step"><div class="n">3</div><h4>Represent</h4><p>Frozen ImageNet MobileNetV3-Small, 576 features per image.</p></div>
-      <div class="pipe-step"><div class="n">4</div><h4>Predict</h4><p>Class-balanced logistic head tuned with lesion-grouped inner CV.</p></div>
+      <div class="pipe-step"><div class="n">1</div><span class="pipe-arrow" aria-hidden="true"></span><h4>Ingest</h4><p>JPEG, PNG or DICOM; site and label metadata kept with every image.</p></div>
+      <div class="pipe-step"><div class="n">2</div><span class="pipe-arrow" aria-hidden="true"></span><h4>Preprocess</h4><p>Colour constancy or grayscale conversion, centre crop, area resampling.</p></div>
+      <div class="pipe-step"><div class="n">3</div><span class="pipe-arrow" aria-hidden="true"></span><h4>Represent</h4><p>Frozen ImageNet MobileNetV3-Small, 576 features per image.</p></div>
+      <div class="pipe-step"><div class="n">4</div><span class="pipe-arrow" aria-hidden="true"></span><h4>Predict</h4><p>Class-balanced logistic head tuned with lesion-grouped inner CV.</p></div>
       <div class="pipe-step"><div class="n">5</div><h4>Validate & explain</h4><p>Unseen-site AUROC with intervals; occlusion maps show what drove each prediction.</p></div>
     </div>
   </div>
@@ -96,7 +95,7 @@
   </div>
 </section>
 </main>
-<script src="js/core.js?v=20261212g"></script>
-<script src="js/home.js?v=20261212g"></script>
+<script src="js/core.js?v=20261212h"></script>
+<script src="js/home.js?v=20261212h"></script>
 </body>
 </html>
