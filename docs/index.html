@@ -4,181 +4,97 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrossSite MedVision</title>
-<meta name="description" content="Multi-site validation of computer-vision models on optical (dermoscopy) and radiologic (chest X-ray) images, with an in-browser demo.">
-<style>
-:root{--bg:#fbfbfa;--fg:#1c1f23;--muted:#5b6470;--line:#e3e5e8;--card:#ffffff;--accent:#2563eb;--warn:#9a3412;--warnbg:#fff7ed}
-@media (prefers-color-scheme: dark){:root{--bg:#121417;--fg:#e8eaed;--muted:#a0a7b1;--line:#2b2f35;--card:#1a1d21;--accent:#7aa2ff;--warn:#fdba74;--warnbg:#2a1d12}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:920px;margin:0 auto;padding:40px 16px 80px}
-h1{font-size:2rem;line-height:1.2;margin:0 0 8px}
-h2{font-size:1.3rem;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
-p{margin:0 0 14px}
-.lede{color:var(--muted);font-size:1.08rem}
-.meta{color:var(--muted);font-size:.9rem;margin-bottom:24px}
-a{color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:20px 0}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
-.stat b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
-.stat span{color:var(--muted);font-size:.88rem}
-figure{margin:18px 0}
-figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
-figcaption{color:var(--muted);font-size:.88rem;margin-top:6px}
-.tablewrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
-th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-th{color:var(--muted);font-weight:600}
-.demo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
-.samples{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
-.samples button{border:2px solid transparent;padding:0;border-radius:8px;background:none;cursor:pointer}
-.samples button.on{border-color:var(--accent)}
-.samples img{width:84px;height:84px;object-fit:cover;border-radius:6px;display:block}
-.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
-canvas{border-radius:8px;border:1px solid var(--line);max-width:100%}
-.out{flex:1;min-width:220px}
-.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0}
-.bar i{display:block;height:100%;background:var(--accent);width:0}
-.note{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:.88rem}
-code{font-size:.88em;background:var(--line);padding:1px 5px;border-radius:4px}
-ol li,ul li{margin-bottom:6px}
-</style>
+<meta name="description" content="Multi-site validation of medical image AI on optical (dermoscopy) and radiologic (chest X-ray) images. Upload an image or validate the model on your own data, entirely in the browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <main>
-<h1>CrossSite MedVision</h1>
-<p class="lede">How well does a computer-vision model trained on medical images from some clinics work at a clinic it has never seen? This project measures that for dermoscopy (optical) images collected at two institutions, and tests image preprocessing on dermoscopy and chest X-ray (radiologic) images.</p>
-<p class="meta">Md. Tahmid Ashraf Chowdhury · <a href="https://github.com/tahmidashraf/crosssite-medvision">Code on GitHub</a> · Data: HAM10000 (CC BY-NC 4.0), PneumoniaMNIST</p>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Medical image AI · external validation</p>
+      <h1>Does the model still work at <em>a clinic it has never seen?</em></h1>
+      <p class="lede">CrossSite MedVision trains computer-vision models on optical (dermoscopy) and radiologic (chest X-ray) images and tests them the way a hospital would need them tested: on data from a site that took no part in training. Clinicians and researchers can analyse a single image or check the model on their own labelled cases, and nothing leaves the browser.</p>
+      <div class="cta">
+        <a class="btn primary" href="samples.html">See sample results
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn" href="studio.html">Analyse your image</a>
+        <a class="btn" href="validate.html">Validate on your data</a>
+      </div>
+    </div>
+    <div class="hero-stage" aria-label="Animation: images from four sites train the model while one site is held out for testing">
+      <canvas id="stage"></canvas>
+      <div class="stage-caption"><span id="capL">Leave-one-site-out validation</span><span id="capR" class="mono"></span></div>
+      <div class="stage-legend" id="legend"></div>
+    </div>
+  </div>
+</section>
 
-<div class="grid" id="stats"></div>
+<section>
+  <div class="wrap">
+    <p class="eyebrow reveal">Headline numbers</p>
+    <h2 class="section-title reveal">A random split tells a different story from an unseen site</h2>
+    <p class="section-lede reveal">All numbers come from the result files written by the analysis scripts. AUROC is the probability that the model ranks a randomly chosen malignant lesion above a benign one.</p>
+    <div class="kpis reveal">
+      <div class="panel kpi"><div class="k">Dermoscopy images</div><div class="v" data-count="10015" data-digits="0">0</div><div class="s">7,470 lesions, 2 institutions, 4 sites</div></div>
+      <div class="panel kpi"><div class="k">Pooled cross-validation</div><div class="v" id="kGrouped">0</div><div class="s">AUROC, lesions grouped</div></div>
+      <div class="panel kpi"><div class="k">At an unseen site</div><div class="v" id="kLoso" style="color:var(--risk)">0</div><div class="s">mean AUROC, leave-one-site-out</div></div>
+      <div class="panel kpi"><div class="k">Chest X-ray test</div><div class="v" id="kCxr">0</div><div class="s">AUROC, official test split</div></div>
+    </div>
+  </div>
+</section>
 
-<h2>What was tested</h2>
-<p>HAM10000 contains 10,015 dermoscopy images of 7,470 lesions, collected in Vienna (Austria) and Queensland (Australia) with four different acquisition setups. The metadata records which setup produced each image, so every setup can be held out as an unseen test site. The task is to separate malignant lesions (melanoma, basal cell carcinoma, actinic keratosis) from benign ones.</p>
-<ol>
-<li><b>Preprocessing.</b> Each image is used raw, with Shades-of-Gray colour constancy (which removes the colour cast of a particular camera and light), and with hair removal followed by colour constancy.</li>
-<li><b>Model.</b> A frozen ImageNet MobileNetV3-Small turns each image into 576 features, and a class-balanced logistic regression is trained on top. The regularisation strength is tuned by lesion-grouped inner cross-validation on the training data only.</li>
-<li><b>Three evaluation protocols.</b> A random image split (the common shortcut, which lets images of the same lesion fall in both train and test), lesion-grouped cross-validation, and leave-one-site-out validation.</li>
-<li><b>Uncertainty.</b> 95% bootstrap intervals resample whole lesions, not images.</li>
-</ol>
+<section>
+  <div class="wrap">
+    <p class="eyebrow reveal">What the platform does</p>
+    <h2 class="section-title reveal">Built for external validation</h2>
+    <p class="section-lede reveal">Each part of the pipeline addresses a step a research group needs before a medical image model can be trusted outside the site that built it.</p>
+    <div class="cards">
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></div>
+        <h3>Optical imaging</h3><p>Dermoscopy malignancy classifier trained on HAM10000: melanoma, basal cell carcinoma and actinic keratosis against benign lesions.</p><a class="more" href="studio.html?m=derm">Analyse a skin lesion →</a></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M12 7v10M8 10c2 1 6 1 8 0M8 14c2 1 6 1 8 0"/></svg></div>
+        <h3>Radiologic imaging</h3><p>Paediatric chest X-ray pneumonia model (PneumoniaMNIST). Accepts PNG, JPEG and uncompressed DICOM files.</p><a class="more" href="studio.html?m=cxr">Analyse an X-ray →</a></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg></div>
+        <h3>Image preprocessing</h3><p>Shades-of-Gray colour constancy and hair removal for dermoscopy, CLAHE contrast enhancement for X-rays, tested for their effect on cross-site accuracy.</p><a class="more" href="research.html#preprocessing">See the effect →</a></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6h7M6 8.5v7M18 8.5v7"/></svg></div>
+        <h3>Multi-institutional validation</h3><p>Leave-one-site-out testing across Vienna and Queensland, with lesion-grouped bootstrap confidence intervals.</p><a class="more" href="research.html#sites">Per-site results →</a></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg></div>
+        <h3>Validate on your data</h3><p>Upload your own labelled images and get AUROC, sensitivity, specificity, a ROC curve and a confusion matrix for your site.</p><a class="more" href="validate.html">Run a validation →</a></div>
+      <div class="card reveal"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+        <h3>Private by design</h3><p>The models run in your browser with ONNX Runtime Web. Images and results are never uploaded to any server.</p><a class="more" href="research.html#software">How it works →</a></div>
+    </div>
+  </div>
+</section>
 
-<h2>Results</h2>
-<figure><img src="assets/fig_protocols.png" alt="Mean AUROC under three evaluation protocols for three preprocessing variants"><figcaption>The headline number depends on how the data are split. Leave-one-site-out is the honest estimate for a new clinic.</figcaption></figure>
-<figure><img src="assets/fig_sites.png" alt="Per-site AUROC when the site is seen versus unseen in training"><figcaption>Per-site AUROC. Open markers: the site's lesions were in the training folds of the other lesions (seen site). Filled markers with intervals: the whole site was held out.</figcaption></figure>
-<div class="tablewrap"><table id="siteTable"></table></div>
-<div id="derm-reading"></div>
-<figure style="max-width:420px"><img src="assets/fig_cxr.png" alt="Chest X-ray test AUROC with and without CLAHE"><figcaption>Radiologic track: PneumoniaMNIST paediatric chest X-rays, official test split.</figcaption></figure>
-<p id="cxr-reading"></p>
+<section>
+  <div class="wrap">
+    <p class="eyebrow reveal">Pipeline</p>
+    <h2 class="section-title reveal">From image to validated prediction</h2>
+    <p class="section-lede reveal">The same steps run in the Python research code and, for analysis, in your browser. The browser reproduces the Python predictions to within about two percentage points.</p>
+    <div class="pipeline" id="pipeline">
+      <div class="pipe-line"><i id="pipeFill"></i></div>
+      <div class="pipe-step"><div class="n">1</div><h4>Ingest</h4><p>JPEG, PNG or DICOM; site and label metadata kept with every image.</p></div>
+      <div class="pipe-step"><div class="n">2</div><h4>Preprocess</h4><p>Colour constancy or grayscale conversion, centre crop, area resampling.</p></div>
+      <div class="pipe-step"><div class="n">3</div><h4>Represent</h4><p>Frozen ImageNet MobileNetV3-Small, 576 features per image.</p></div>
+      <div class="pipe-step"><div class="n">4</div><h4>Predict</h4><p>Class-balanced logistic head tuned with lesion-grouped inner CV.</p></div>
+      <div class="pipe-step"><div class="n">5</div><h4>Validate & explain</h4><p>Unseen-site AUROC with intervals; occlusion maps show what drove each prediction.</p></div>
+    </div>
+  </div>
+</section>
 
-<h2>Try the model</h2>
-<div class="demo">
-<p>The final model (trained on all four sites, colour-constancy preprocessing) runs entirely in your browser with ONNX Runtime Web. No image leaves your computer. Pick a sample or upload a dermoscopy image. The six samples were part of the training data, so they show how the model behaves, not how accurate it is; the accuracy at a new clinic is the leave-one-site-out result above.</p>
-<div class="samples" id="samples"></div>
-<input type="file" id="file" accept="image/*">
-<div class="row" style="margin-top:14px">
-<canvas id="view" width="224" height="224"></canvas>
-<div class="out"><div id="status">Loading model…</div><div class="bar"><i id="barfill"></i></div><div id="detail" style="color:var(--muted);font-size:.9rem"></div></div>
-</div>
-<p class="note" style="margin-top:14px">Research demonstration only. This model is not a medical device and must not be used to diagnose anyone. Its cross-site performance is reported above, and it has not been tested on clinical photographs or on skin types under-represented in HAM10000.</p>
-</div>
-
-<h2>Limitations</h2>
-<ul>
-<li>Three of the four sites are from one institution in Vienna, so "site" here mostly means a different dermatoscope or clinic workflow, not a different country.</li>
-<li>Two sites have few malignant cases (MoleMax 26, DIAS 72), so their intervals are wide.</li>
-<li>The backbone is frozen. Fine-tuning would raise accuracy but would not by itself fix site shift.</li>
-<li>PneumoniaMNIST comes from a single hospital, so the X-ray track tests preprocessing only.</li>
-</ul>
-
-<h2>Reproduce</h2>
-<p>Python 3.10, PyTorch, scikit-learn, OpenCV. See the <a href="https://github.com/tahmidashraf/crosssite-medvision#reproducing">README</a>. All numbers on this page are read from <code>derm_results.json</code> and <code>cxr_results.json</code>, which the scripts write.</p>
-<p style="color:var(--muted);font-size:.85rem">Sample images are from HAM10000 (Tschandl, Rosendahl &amp; Kittler, <i>Scientific Data</i> 5, 180161, 2018), licensed CC BY-NC 4.0.</p>
+<section>
+  <div class="wrap" style="text-align:center">
+    <h2 class="section-title reveal">See it on real cases</h2>
+    <p class="section-lede reveal" style="margin-inline:auto">Browse dermoscopy and chest X-ray samples with the model's probability, the preprocessing it applied and the image regions that drove its decision.</p>
+    <a class="btn primary reveal" href="samples.html">Open sample results
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
 </main>
-
-<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
-<script>
-const SITES=["rosendahl","vidir_modern","vidir_molemax","vienna_dias"];
-const VLAB={raw:"Raw",colour_constancy:"Colour constancy",hair_removal_colour_constancy:"Hair removal + CC"};
-const f3=x=>x.toFixed(3);
-fetch("derm_results.json").then(r=>r.json()).then(R=>{
-  const V=R.variants, raw=V.raw, cc=V.colour_constancy;
-  document.getElementById("stats").innerHTML=[
-    [f3(raw.naive.auroc_mean),"AUROC, random image split (raw)"],
-    [f3(raw.grouped.auroc_mean),"AUROC, lesion-grouped CV (raw)"],
-    [f3(raw.loso_mean_auroc),"AUROC, unseen site, mean of 4 (raw)"],
-    [`${f3(raw.loso.rosendahl.auroc)} → ${f3(V.hair_removal_colour_constancy.loso.rosendahl.auroc)}`,"Unseen Queensland site, raw → hair removal + colour constancy"]
-  ].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
-  let h="<tr><th>Held-out site</th><th>Images</th><th>Malignant</th>"+Object.keys(VLAB).map(v=>`<th>${VLAB[v]}<br>unseen AUROC (95% CI)</th>`).join("")+"</tr>";
-  for(const s of SITES){const r0=raw.loso[s];
-    h+=`<tr><td>${R.sites[s]}</td><td>${r0.n}</td><td>${r0.n_pos}</td>`+Object.keys(VLAB).map(v=>{const r=V[v].loso[s];return `<td>${f3(r.auroc)} (${f3(r.auroc_ci95[0])}–${f3(r.auroc_ci95[1])})</td>`}).join("")+"</tr>";}
-  document.getElementById("siteTable").innerHTML=h;
-  const gapRaw=raw.grouped.auroc_mean-raw.loso_mean_auroc, hr=V.hair_removal_colour_constancy;
-  const q=s=>`${f3(s.auroc)} (${f3(s.auroc_ci95[0])}–${f3(s.auroc_ci95[1])})`;
-  document.getElementById("derm-reading").innerHTML=
-    `<p><b>The drop at a new site is large.</b> With raw images, mean AUROC falls by ${f3(gapRaw)}, from ${f3(raw.grouped.auroc_mean)} under lesion-grouped cross-validation to ${f3(raw.loso_mean_auroc)} on unseen sites. `+
-    `The random image split put images of about ${Math.round(raw.naive.lesions_in_both_train_and_test_mean)} lesions on both sides, but here that inflated AUROC only slightly (${f3(raw.naive.auroc_mean)} against ${f3(raw.grouped.auroc_mean)}).</p><p>`+
-    `<b>The pooled score partly measures the clinic, not the lesion.</b> The pooled AUROC of ${f3(raw.grouped.auroc_mean)} is higher than the score within any single site (${SITES.map(s=>f3(raw.grouped.per_site_seen[s].auroc)).join(", ")}), because the share of malignant lesions differs widely between sites (${SITES.map(s=>Math.round(100*raw.loso[s].n_pos/raw.loso[s].n)+"%").join(", ")}). A model that recognises where an image was taken gets credit for that.</p><p>`+
-    `<b>Preprocessing helps only the other institution.</b> For Queensland, the one site outside Vienna, unseen-site AUROC rises from ${q(raw.loso.rosendahl)} with raw images to ${q(cc.loso.rosendahl)} with colour constancy and ${q(hr.loso.rosendahl)} with hair removal plus colour constancy. For the Vienna DIAS site it falls, so the mean over sites does not improve (${f3(raw.loso_mean_auroc)}, ${f3(cc.loso_mean_auroc)}, ${f3(hr.loso_mean_auroc)}).</p>`;
-});
-fetch("cxr_results.json").then(r=>r.json()).then(X=>{
-  const a=X.variants.raw,b=X.variants.clahe;
-  document.getElementById("cxr-reading").textContent=`Test AUROC is ${f3(a.auroc)} (${f3(a.auroc_ci95[0])}–${f3(a.auroc_ci95[1])}) on raw images and ${f3(b.auroc)} (${f3(b.auroc_ci95[0])}–${f3(b.auroc_ci95[1])}) with CLAHE. The intervals overlap, so CLAHE gives no measurable gain with this backbone.`;
-});
-
-// ---------- in-browser inference ----------
-const MEAN=[0.485,0.456,0.406],STD=[0.229,0.224,0.225];
-let session=null;
-ort.env.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
-ort.InferenceSession.create("model/derm_malignancy.onnx",{executionProviders:["wasm"]})
- .then(s=>{session=s;document.getElementById("status").textContent="Model ready. Choose an image.";})
- .catch(e=>{document.getElementById("status").textContent="Could not load the model: "+e.message;});
-
-function shadesOfGray(d,p=6){ // d: Uint8ClampedArray RGBA, in place
-  const n=d.length/4,acc=[0,0,0];
-  for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)acc[c]+=Math.pow(d[i+c],p);
-  const norm=acc.map(a=>Math.pow(a/n,1/p)),L=Math.sqrt(norm.reduce((s,x)=>s+x*x,0));
-  const gain=norm.map(x=>L/(x*Math.sqrt(3)+1e-6));
-  for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=Math.floor(Math.min(255,d[i+c]*gain[c]));
-}
-// Area resampling (same idea as OpenCV INTER_AREA): each output pixel is the
-// overlap-weighted mean of the source pixels it covers. Separable: rows, then columns.
-function areaWeights(n,m){const s=n/m,W=[];for(let o=0;o<m;o++){const a=o*s,b=a+s,w=[];
-  for(let i=Math.floor(a);i<Math.ceil(b)&&i<n;i++){const ov=Math.min(b,i+1)-Math.max(a,i);if(ov>1e-9)w.push([i,ov/s]);}W.push(w);}return W;}
-function areaResize(src,sw,x0,y0,s,m){ // src RGBA Uint8ClampedArray of width sw; crop s x s at (x0,y0) -> m x m float RGB
-  const Wx=areaWeights(s,m),tmp=new Float32Array(s*m*3),out=new Float32Array(m*m*3);
-  for(let y=0;y<s;y++)for(let o=0;o<m;o++){let r=0,g=0,b=0;for(const [i,w] of Wx[o]){const k=((y0+y)*sw+x0+i)*4;r+=src[k]*w;g+=src[k+1]*w;b+=src[k+2]*w;}
-    const t=(y*m+o)*3;tmp[t]=r;tmp[t+1]=g;tmp[t+2]=b;}
-  for(let o=0;o<m;o++)for(let x=0;x<m;x++){let r=0,g=0,b=0;for(const [i,w] of Wx[o]){const t=(i*m+x)*3;r+=tmp[t]*w;g+=tmp[t+1]*w;b+=tmp[t+2]*w;}
-    const u=(o*m+x)*3;out[u]=Math.round(r);out[u+1]=Math.round(g);out[u+2]=Math.round(b);}
-  return out;
-}
-async function run(img){
-  const full=document.createElement("canvas");full.width=img.naturalWidth;full.height=img.naturalHeight;
-  const fc=full.getContext("2d");fc.drawImage(img,0,0);
-  const fd=fc.getImageData(0,0,full.width,full.height);shadesOfGray(fd.data);fc.putImageData(fd,0,0);
-  const s=Math.min(full.width,full.height),x0=Math.floor((full.width-s)/2),y0=Math.floor((full.height-s)/2);
-  const rgb=areaResize(fd.data,full.width,x0,y0,s,224);
-  const v=document.getElementById("view").getContext("2d"),shown=v.createImageData(224,224);
-  for(let i=0;i<224*224;i++){shown.data[i*4]=rgb[i*3];shown.data[i*4+1]=rgb[i*3+1];shown.data[i*4+2]=rgb[i*3+2];shown.data[i*4+3]=255;}
-  v.putImageData(shown,0,0);
-  if(!session)return;
-  const t=new Float32Array(3*224*224);
-  for(let i=0;i<224*224;i++)for(let c=0;c<3;c++)t[c*224*224+i]=(rgb[i*3+c]/255-MEAN[c])/STD[c];
-  const out=await session.run({image:new ort.Tensor("float32",t,[1,3,224,224])});
-  const p=out.p_malignant.data[0];
-  document.getElementById("status").innerHTML=`Estimated probability of malignancy: <b>${(p*100).toFixed(1)}%</b>`;
-  document.getElementById("barfill").style.width=(p*100)+"%";
-  document.getElementById("detail").textContent="The canvas shows the image after colour constancy and centre crop, which is what the model sees.";
-}
-fetch("samples/samples.json").then(r=>r.json()).then(S=>{
-  const box=document.getElementById("samples");
-  S.forEach((s,i)=>{const b=document.createElement("button");b.title=`${s.dx_label} · ${s.site}`;
-    b.innerHTML=`<img src="samples/${s.file}" alt="${s.dx_label} sample">`;
-    b.onclick=()=>{[...box.children].forEach(c=>c.classList.remove("on"));b.classList.add("on");
-      const im=new Image();im.onload=()=>run(im).then(()=>{document.getElementById("detail").textContent=`Ground truth: ${s.dx_label} (${s.site}).`;});im.src="samples/"+s.file;};
-    box.appendChild(b);});
-});
-document.getElementById("file").onchange=e=>{const f=e.target.files[0];if(!f)return;
-  const im=new Image();im.onload=()=>run(im);im.src=URL.createObjectURL(f);};
-</script>
+<script src="js/core.js"></script>
+<script src="js/home.js"></script>
 </body>
 </html>

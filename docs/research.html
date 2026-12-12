@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research · CrossSite MedVision</title>
+<meta name="description" content="Methods and results of the CrossSite MedVision study: leave-one-site-out validation on HAM10000 dermoscopy and preprocessing tests on chest X-ray.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+.prose p { color: var(--text-2); max-width: 75ch; }
+.prose li { color: var(--text-2); margin-bottom: 6px; max-width: 75ch; }
+.finding { padding: 18px; border-left: 3px solid var(--accent); }
+.finding h3 { margin: 0 0 6px; font-size: 16px; }
+.finding p { margin: 0; color: var(--text-2); font-size: 14.5px; }
+.toc { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; }
+.toc a { text-decoration: none; font-size: 13.5px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--text-2); background: var(--surface); }
+.toc a:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<section style="padding-top:48px;padding-bottom:36px">
+  <div class="wrap">
+    <p class="eyebrow">Research</p>
+    <h1 class="section-title" style="font-size:clamp(28px,3.2vw,40px)">How well does medical image AI travel between clinics?</h1>
+    <p class="section-lede">This page reports the study behind the platform. Every number and chart below is read from the result files that the analysis scripts write, and the code is public.</p>
+    <nav class="toc"><a href="#findings">Key findings</a><a href="#sites">Per-site validation</a><a href="#protocols">Evaluation protocols</a><a href="#preprocessing">Preprocessing</a><a href="#cxr">Chest X-ray</a><a href="#methods">Methods</a><a href="#software">Software</a><a href="#limits">Limitations</a></nav>
+  </div>
+</section>
+
+<section id="findings" style="padding-top:36px">
+  <div class="wrap">
+    <h2 class="section-title reveal">Key findings</h2>
+    <div class="cards" id="findCards"></div>
+  </div>
+</section>
+
+<section id="sites">
+  <div class="wrap">
+    <p class="eyebrow reveal">Multi-institutional validation</p>
+    <h2 class="section-title reveal">Each site, seen and unseen</h2>
+    <p class="section-lede reveal">HAM10000 records the acquisition source of every image: one practice in Queensland, Australia, and three setups at the Medical University of Vienna. For each site, the open marker is its AUROC when the site's lesions were in training folds; the filled marker, with its 95% lesion-bootstrap interval, is the AUROC when the whole site was held out.</p>
+    <div class="panel reveal"><div class="panel-head"><h3>Unseen-site AUROC by preprocessing</h3><div class="spacer"></div>
+      <div class="seg" id="varSeg"><button aria-selected="true" data-v="raw">Raw</button><button aria-selected="false" data-v="colour_constancy">Colour constancy</button><button aria-selected="false" data-v="hair_removal_colour_constancy">Hair removal + CC</button></div></div>
+      <div class="panel-body"><svg class="chart" id="siteChart" viewBox="0 0 760 330"></svg>
+        <div class="legend"><span><i style="background:var(--accent)"></i>unseen site (held out), 95% CI</span><span><i style="background:transparent;border:2px solid var(--text-3)"></i>seen site (in training folds)</span></div></div></div>
+    <div class="panel reveal" style="margin-top:18px"><div class="panel-body tablewrap"><table id="siteTable"></table></div></div>
+  </div>
+</section>
+
+<section id="protocols">
+  <div class="wrap">
+    <p class="eyebrow reveal">Evaluation protocols</p>
+    <h2 class="section-title reveal">The split decides the headline number</h2>
+    <p class="section-lede reveal">The same model and features, scored three ways. A random image split lets images of one lesion fall in both training and test data; lesion-grouped cross-validation prevents that; leave-one-site-out also keeps every image of the test site out of training.</p>
+    <div class="panel reveal"><div class="panel-body"><svg class="chart" id="protoChart" viewBox="0 0 760 300"></svg>
+      <div class="legend" id="protoLegend"></div></div></div>
+  </div>
+</section>
+
+<section id="preprocessing">
+  <div class="wrap two">
+    <div class="prose reveal">
+      <p class="eyebrow">Preprocessing</p>
+      <h2 class="section-title">Colour constancy helps the other institution</h2>
+      <p>Dermatoscopes differ in light source and sensor, which shifts image colour between clinics. Shades-of-Gray colour constancy rescales each colour channel by its Minkowski mean (p = 6), and DullRazor-style hair removal inpaints thin dark hairs before that.</p>
+      <p id="ppText"></p>
+    </div>
+    <div class="panel reveal"><div class="panel-head"><h3>Queensland held out</h3></div><div class="panel-body"><svg class="chart" id="ppChart" viewBox="0 0 380 240"></svg></div></div>
+  </div>
+</section>
+
+<section id="cxr">
+  <div class="wrap two">
+    <div class="prose reveal">
+      <p class="eyebrow">Radiologic imaging</p>
+      <h2 class="section-title">Chest X-ray: CLAHE adds nothing measurable</h2>
+      <p id="cxrText"></p>
+      <p>PneumoniaMNIST comes from one hospital (Guangzhou Women and Children's Medical Center), so this track tests preprocessing only. The <a href="validate.html">validation page</a> lets another site measure the model on its own X-rays.</p>
+    </div>
+    <div class="panel reveal"><div class="panel-head"><h3>Official test split (624 images)</h3></div><div class="panel-body"><svg class="chart" id="cxrChart" viewBox="0 0 380 220"></svg></div></div>
+  </div>
+</section>
+
+<section id="methods">
+  <div class="wrap prose">
+    <p class="eyebrow reveal">Methods</p>
+    <h2 class="section-title reveal">Study design</h2>
+    <ul class="reveal">
+      <li><b>Data.</b> HAM10000: 10,015 dermoscopy images of 7,470 lesions (Tschandl et al., 2018), task malignant (melanoma, basal cell carcinoma, actinic keratosis / Bowen's disease) against benign. PneumoniaMNIST at 128 px (Yang et al., 2023): 5,856 paediatric chest X-rays with the official train / validation / test split.</li>
+      <li><b>Representation.</b> Frozen ImageNet MobileNetV3-Small; the 576-dimensional global-pooled features of each 224 × 224 input.</li>
+      <li><b>Classifier.</b> Standardisation and class-balanced L2 logistic regression. The regularisation strength is chosen by lesion-grouped 3-fold inner cross-validation on the training part only (dermoscopy) or on the official validation split (X-ray).</li>
+      <li><b>Protocols.</b> Random 80/20 image split (5 seeds); lesion-grouped 5-fold cross-validation over all sites (5 seeds); leave-one-site-out over the four acquisition sources.</li>
+      <li><b>Uncertainty.</b> 95% bootstrap intervals with 1,000 draws that resample whole lesions, so images of the same lesion are never split across draws.</li>
+      <li><b>Explanation.</b> Occlusion sensitivity: a 40-pixel patch filled with the ImageNet mean is slid over the input in 16-pixel steps, and the drop in predicted probability is mapped back to the image.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="software">
+  <div class="wrap two">
+    <div class="prose reveal">
+      <p class="eyebrow">Software</p>
+      <h2 class="section-title">One pipeline, Python and browser</h2>
+      <p>The research code (Python, PyTorch, scikit-learn, OpenCV) extracts features, runs every protocol and writes JSON results. The final models are exported to ONNX (3.7 MB each) and run in the browser with ONNX Runtime Web (WebAssembly). The browser reimplements the preprocessing (Shades-of-Gray, centre crop, area and bilinear resampling, DICOM windowing) and reproduces the Python predictions on the sample images to within 1.2 percentage points.</p>
+      <p>No image is sent to a server, which makes the tools usable with data that cannot leave a hospital network.</p>
+      <a class="btn" href="https://github.com/tahmidashraf/crosssite-medvision">View the source code</a>
+    </div>
+    <div class="panel reveal"><div class="panel-head"><h3>Repository</h3></div><div class="panel-body"><pre style="font:12.5px/1.6 var(--mono);margin:0;color:var(--text-2);overflow-x:auto">medcv/preprocess.py      colour constancy, hair removal, CLAHE
+medcv/backbone.py        frozen MobileNetV3-Small
+scripts/01_extract_derm  features per preprocessing variant
+scripts/02_eval_derm     random / grouped / leave-one-site-out
+scripts/03_eval_cxr      chest X-ray, raw vs CLAHE
+scripts/04, 07           ONNX export (dermoscopy, X-ray)
+scripts/05_figures       figures from results/*.json
+docs/                    this website (GitHub Pages)</pre></div></div>
+  </div>
+</section>
+
+<section id="limits">
+  <div class="wrap prose">
+    <p class="eyebrow reveal">Limitations</p>
+    <h2 class="section-title reveal">What this study does not show</h2>
+    <ul class="reveal">
+      <li>Three of the four dermoscopy sites belong to one institution in Vienna, so most of the site shift is a change of device or workflow rather than of population.</li>
+      <li>MoleMax and DIAS contain few malignant lesions (26 and 72), so their intervals are wide.</li>
+      <li>The backbone is frozen. Fine-tuning would raise the scores but would not by itself remove the site effect.</li>
+      <li>HAM10000 contains mostly lighter skin types, and PneumoniaMNIST contains paediatric X-rays from one hospital. Neither model has been tested on other populations.</li>
+      <li>The models are research software and have no regulatory approval.</li>
+    </ul>
+    <p class="faint reveal" style="font-size:13.5px">Data: P. Tschandl, C. Rosendahl, H. Kittler, <i>Scientific Data</i> 5, 180161 (2018), CC BY-NC 4.0. J. Yang et al., MedMNIST v2, <i>Scientific Data</i> 10, 41 (2023).</p>
+  </div>
+</section>
+</main>
+<script src="js/core.js"></script>
+<script>
+(async function () {
+  const R = await fetch("derm_results.json").then(r => r.json()), X = await fetch("cxr_results.json").then(r => r.json());
+  const V = R.variants, raw = V.raw, cc = V.colour_constancy, hr = V.hair_removal_colour_constancy;
+  const SITES = ["rosendahl", "vidir_modern", "vidir_molemax", "vienna_dias"];
+  const VAR = { raw: ["Raw", "--text-3"], colour_constancy: ["Colour constancy", "--ref"], hair_removal_colour_constancy: ["Hair removal + CC", "--warm"] };
+  const ci = r => `${f3(r.auroc)} <span class="ci">(${f3(r.auroc_ci95[0])}–${f3(r.auroc_ci95[1])})</span>`;
+
+  document.getElementById("findCards").innerHTML = [
+    ["Large drop at a new site", `Mean AUROC fell from ${f3(raw.grouped.auroc_mean)} under lesion-grouped cross-validation to ${f3(raw.loso_mean_auroc)} on sites held out of training.`],
+    ["Pooled scores reward site recognition", `The pooled AUROC (${f3(raw.grouped.auroc_mean)}) is higher than the AUROC inside any single site (${SITES.map(s => f3(raw.grouped.per_site_seen[s].auroc)).join(", ")}), because malignancy rates differ between sites (${SITES.map(s => Math.round(100 * raw.loso[s].n_pos / raw.loso[s].n) + "%").join(", ")}).`],
+    ["Preprocessing helps across institutions only", `For the Queensland site, AUROC rose from ${f3(raw.loso.rosendahl.auroc)} to ${f3(hr.loso.rosendahl.auroc)} with hair removal and colour constancy, but it fell for Vienna DIAS, so the mean did not improve.`],
+  ].map(([h, p]) => `<div class="panel finding reveal in"><h3>${h}</h3><p>${p}</p></div>`).join("");
+
+  // ---------- per-site chart
+  function siteChart(v) {
+    const svg = document.getElementById("siteChart"), d = V[v], y0 = 0.5, y1 = 0.9, Y = a => 290 - (a - y0) / (y1 - y0) * 260, Xs = i => 120 + i * 175;
+    let s = ""; for (let a = 0.5; a <= 0.901; a += 0.1) s += `<line class="grid" x1="70" x2="740" y1="${Y(a)}" y2="${Y(a)}"/><text x="60" y="${Y(a) + 4}" text-anchor="end">${a.toFixed(1)}</text>`;
+    s += `<text x="16" y="160" transform="rotate(-90 16 160)" text-anchor="middle" style="fill:var(--text-3)">AUROC</text>`;
+    SITES.forEach((k, i) => { const u = d.loso[k], seen = d.grouped.per_site_seen[k], x = Xs(i);
+      s += `<line x1="${x}" x2="${x}" y1="${Y(u.auroc_ci95[0])}" y2="${Y(u.auroc_ci95[1])}" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" class="anim"/>`;
+      s += `<circle cx="${x}" cy="${Y(u.auroc)}" r="8" fill="var(--accent)" class="anim"/>`;
+      s += `<circle cx="${x + 34}" cy="${Y(seen.auroc)}" r="7" fill="var(--surface)" stroke="var(--text-3)" stroke-width="2.2" class="anim"/>`;
+      s += `<line x1="${x + 10}" x2="${x + 26}" y1="${Y(u.auroc)}" y2="${Y(seen.auroc)}" stroke="var(--line-strong)" stroke-dasharray="3 3"/>`;
+      s += `<text x="${x - 14}" y="${Y(u.auroc) + 4}" style="font:600 12px var(--mono);fill:var(--text)" text-anchor="end">${f3(u.auroc)}</text>`;
+      s += `<text x="${x + 17}" y="318" text-anchor="middle" style="font-weight:600;fill:var(--text)">${R.sites[k]}</text>`; });
+    svg.innerHTML = s;
+    if (!reducedMotion()) svg.querySelectorAll(".anim").forEach((el, i) => { el.style.opacity = 0; el.style.transition = `opacity .5s ${i * 40}ms`; requestAnimationFrame(() => requestAnimationFrame(() => el.style.opacity = 1)); });
+  }
+  document.querySelectorAll("#varSeg button").forEach(b => b.onclick = () => { document.querySelectorAll("#varSeg button").forEach(x => x.setAttribute("aria-selected", x === b)); siteChart(b.dataset.v); });
+  siteChart("raw");
+  document.getElementById("siteTable").innerHTML = `<tr><th>Held-out site</th><th>Images</th><th>Malignant</th>${Object.values(VAR).map(([n]) => `<th>${n}</th>`).join("")}</tr>` +
+    SITES.map(k => `<tr><td>${R.sites[k]}</td><td>${raw.loso[k].n.toLocaleString()}</td><td>${raw.loso[k].n_pos}</td>${Object.keys(VAR).map(v => `<td>${ci(V[v].loso[k])}</td>`).join("")}</tr>`).join("") +
+    `<tr><td><b>Mean over unseen sites</b></td><td></td><td></td>${Object.keys(VAR).map(v => `<td><b>${f3(V[v].loso_mean_auroc)}</b></td>`).join("")}</tr>`;
+
+  // ---------- protocols
+  (function () {
+    const svg = document.getElementById("protoChart"), P = [["naive", "Random image split"], ["grouped", "Lesion-grouped CV"], ["loso", "Leave-one-site-out"]];
+    const val = (v, p) => p === "loso" ? V[v].loso_mean_auroc : V[v][p].auroc_mean, Y = a => 250 - (a - 0.6) / 0.35 * 220;
+    let s = ""; for (let a = 0.6; a <= 0.951; a += 0.05) s += `<line class="grid" x1="60" x2="740" y1="${Y(a)}" y2="${Y(a)}"/><text x="52" y="${Y(a) + 4}" text-anchor="end">${a.toFixed(2)}</text>`;
+    P.forEach(([p, lab], i) => { Object.keys(VAR).forEach((v, j) => { const x = 110 + i * 220 + j * 50, a = val(v, p), h = 250 - Y(a);
+      s += `<rect x="${x}" y="${Y(a)}" width="40" height="${h}" rx="4" fill="var(${VAR[v][1]})" class="bar-anim" style="transform-origin:${x}px 250px"><title>${VAR[v][0]}: ${f3(a)}</title></rect><text x="${x + 20}" y="${Y(a) - 6}" text-anchor="middle" style="font:600 11px var(--mono);fill:var(--text)">${f3(a)}</text>`; });
+      s += `<text x="${110 + i * 220 + 70}" y="276" text-anchor="middle" style="font-weight:600;fill:var(--text)">${lab}</text>`; });
+    svg.innerHTML = s;
+    document.getElementById("protoLegend").innerHTML = Object.values(VAR).map(([n, c]) => `<span><i style="background:var(${c})"></i>${n}</span>`).join("");
+    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect();
+      if (reducedMotion()) return; svg.querySelectorAll(".bar-anim").forEach((r, i) => { r.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 700, delay: i * 60, easing: "cubic-bezier(.3,.7,.2,1)", fill: "backwards" }); }); }, { threshold: .4 });
+    io.observe(svg);
+  })();
+
+  // ---------- preprocessing (Queensland) and CXR mini charts
+  function ciChart(id, rows, lo, hi) {
+    const svg = document.getElementById(id), vb = svg.viewBox.baseVal, Y = a => vb.height - 40 - (a - lo) / (hi - lo) * (vb.height - 70), X = i => 95 + i * ((vb.width - 175) / Math.max(1, rows.length - 1));
+    let s = ""; const st = (hi - lo) / 4; for (let k = 0; k <= 4; k++) { const a = lo + k * st; s += `<line class="grid" x1="50" x2="${vb.width - 10}" y1="${Y(a)}" y2="${Y(a)}"/><text x="44" y="${Y(a) + 4}" text-anchor="end">${a.toFixed(3)}</text>`; }
+    rows.forEach(([lab, r, col], i) => { const x = rows.length === 1 ? vb.width / 2 : X(i);
+      s += `<line x1="${x}" x2="${x}" y1="${Y(r.auroc_ci95[0])}" y2="${Y(r.auroc_ci95[1])}" stroke="var(${col})" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${Y(r.auroc)}" r="7" fill="var(${col})"/>
+        <text x="${x + 12}" y="${Y(r.auroc) + 4}" style="font:600 12px var(--mono);fill:var(--text)">${f3(r.auroc)}</text><text x="${x}" y="${vb.height - 14}" text-anchor="middle" style="font-weight:600;fill:var(--text)">${lab}</text>`; });
+    svg.innerHTML = s;
+  }
+  ciChart("ppChart", [["Raw", raw.loso.rosendahl, "--text-3"], ["Colour const.", cc.loso.rosendahl, "--ref"], ["Hair + CC", hr.loso.rosendahl, "--warm"]], 0.6, 0.74);
+  document.getElementById("ppText").innerHTML = `With Queensland held out, unseen-site AUROC was ${ci(raw.loso.rosendahl)} on raw images, ${ci(cc.loso.rosendahl)} with colour constancy and ${ci(hr.loso.rosendahl)} with hair removal plus colour constancy. For Vienna DIAS it moved the other way (${f3(raw.loso.vienna_dias.auroc)} → ${f3(hr.loso.vienna_dias.auroc)}), so preprocessing is a site-specific fix, not a general one.`;
+  ciChart("cxrChart", [["Raw", X.variants.raw, "--ref"], ["CLAHE", X.variants.clahe, "--accent"]], 0.95, 0.99);
+  document.getElementById("cxrText").innerHTML = `On the official PneumoniaMNIST test split, AUROC was ${ci(X.variants.raw)} on raw images and ${ci(X.variants.clahe)} with CLAHE contrast enhancement. The intervals overlap almost completely.`;
+})();
+</script>
+</body>
+</html>

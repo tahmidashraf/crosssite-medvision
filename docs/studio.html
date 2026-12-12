@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse an image · CrossSite MedVision</title>
+<meta name="description" content="Upload a dermoscopy image or a chest X-ray and get the model's probability, preprocessing view and explanation map, computed in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main>
+<section style="padding-top:48px">
+  <div class="wrap">
+    <p class="eyebrow">Analyse an image</p>
+    <h1 class="section-title" style="font-size:clamp(28px,3.2vw,40px)">Upload an image and see what the model sees</h1>
+    <p class="section-lede">Choose the image type, then drop a file. The model runs on your own computer, so the image is never uploaded. You get the probability, the preprocessing it applied, an explanation map and a downloadable report.</p>
+
+    <div class="panel no-print" style="margin-bottom:22px">
+      <div class="panel-body" style="display:grid;gap:16px">
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <span style="font-weight:600">Image type</span>
+          <div class="seg" role="tablist">
+            <button role="tab" aria-selected="true" data-m="derm">Dermoscopy · skin lesion</button>
+            <button role="tab" aria-selected="false" data-m="cxr">Chest X-ray</button>
+          </div>
+          <span class="faint" style="font-size:13.5px" id="hint"></span>
+        </div>
+        <label class="dropzone" id="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          <b>Drop an image here or click to choose</b>
+          <span class="muted" id="accept">JPEG or PNG</span>
+          <input type="file" id="file" accept="image/*,.dcm,application/dicom" hidden>
+        </label>
+        <div class="notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <div><b>Research software, not a medical device.</b> The output is a model estimate for research and education. It must not be used to diagnose or treat a patient. The dermoscopy model's accuracy at clinics it was not trained on is reported on the <a href="research.html">Research</a> page.</div>
+        </div>
+      </div>
+    </div>
+    <div id="result"></div>
+  </div>
+</section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/analysis.js"></script>
+<script>
+(function () {
+  const HINT = {
+    derm: ["Dermoscopic photograph of a single skin lesion, roughly centred.", "JPEG or PNG"],
+    cxr: ["Frontal chest X-ray (PA or AP). The model was trained on paediatric images.", "JPEG, PNG or uncompressed DICOM (.dcm)"],
+  };
+  let mode = new URLSearchParams(location.search).get("m") === "cxr" ? "cxr" : "derm";
+  const res = document.getElementById("result"), drop = document.getElementById("drop"), input = document.getElementById("file");
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-selected", b.dataset.m === m));
+    document.getElementById("hint").textContent = HINT[m][0];
+    document.getElementById("accept").textContent = HINT[m][1];
+    getSession(m).catch(() => {});   // warm up the model in the background
+  }
+  async function handle(file) {
+    if (!file) return;
+    res.innerHTML = `<div class="steps"><span class="step run"><i></i>Reading ${file.name}</span></div>`;
+    try {
+      const img = await fileToImageData(file);
+      await runAnalysis(res, mode, img, { name: file.name, extra: [["File", file.name]] });
+      res.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+    } catch (e) { res.innerHTML = `<div class="notice"><div><b>Could not analyse this file.</b> ${e.message}</div></div>`; }
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+  input.onchange = e => handle(e.target.files[0]);
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("drag"); }));
+  drop.addEventListener("drop", e => handle(e.dataTransfer.files[0]));
+  setMode(mode);
+})();
+</script>
+</body>
+</html>

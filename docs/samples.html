@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample results · CrossSite MedVision</title>
+<meta name="description" content="Dermoscopy and chest X-ray sample cases analysed by the CrossSite MedVision models, with preprocessing and explanation maps.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main>
+<section style="padding-top:48px">
+  <div class="wrap">
+    <p class="eyebrow">Sample results</p>
+    <h1 class="section-title" style="font-size:clamp(28px,3.2vw,40px)">Real cases, analysed live in your browser</h1>
+    <p class="section-lede">Pick a case. The model preprocesses it, gives a probability, and then hides one patch of the image at a time to show which regions changed its decision. The browser's number is shown next to the number the Python research code produced for the same file.</p>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px">
+      <div class="seg" role="tablist">
+        <button role="tab" aria-selected="true" data-m="derm">Dermoscopy · optical</button>
+        <button role="tab" aria-selected="false" data-m="cxr">Chest X-ray · radiologic</button>
+      </div>
+      <span class="faint" style="font-size:13.5px" id="note"></span>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    <div id="result" style="margin-top:22px"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
+      <a class="btn primary" href="studio.html">Analyse your own image
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" href="validate.html">Validate on a labelled set</a>
+    </div>
+  </div>
+</section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/analysis.js"></script>
+<script>
+(async function () {
+  const sets = {
+    derm: await fetch("samples/derm/samples.json").then(r => r.json()),
+    cxr: await fetch("samples/cxr/samples.json").then(r => r.json()),
+  };
+  const notes = {
+    derm: "HAM10000 images, CC BY-NC 4.0. These cases were in the demo model's training data, so they show behaviour, not accuracy.",
+    cxr: "PneumoniaMNIST official test split (128 px). The model never saw these images during training.",
+  };
+  let mode = new URLSearchParams(location.search).get("m") === "cxr" ? "cxr" : "derm", busy = false;
+  const gal = document.getElementById("gallery"), res = document.getElementById("result");
+  function show(m) {
+    mode = m;
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-selected", b.dataset.m === m));
+    document.getElementById("note").textContent = notes[m];
+    gal.innerHTML = sets[m].map((s, i) => {
+      const label = s.label, sub = m === "derm" ? s.site : "Test case";
+      return `<button class="thumb" data-i="${i}" title="${label}"><img src="samples/${s.file}" alt="${label}" loading="lazy"><span class="cap"><b>${label}</b>${sub}</span></button>`;
+    }).join("");
+    gal.querySelectorAll(".thumb").forEach(b => b.onclick = () => pick(+b.dataset.i));
+    pick(0);
+  }
+  async function pick(i) {
+    if (busy) return; busy = true;
+    gal.querySelectorAll(".thumb").forEach((b, k) => b.classList.toggle("on", k === i));
+    const s = sets[mode][i];
+    try {
+      const img = await urlToImageData("samples/" + s.file);
+      const meta = mode === "derm"
+        ? { truth: `${s.label} (${s.malignant ? "malignant" : "benign"}, ${s.confirmation === "histo" ? "histopathology" : s.confirmation})`, site: s.site,
+            extra: [["Patient", `${s.age ?? "?"} y, ${s.sex}, ${s.localization}`]], ref: s.p_reference, name: s.file.split("/").pop() }
+        : { truth: s.label, site: "PneumoniaMNIST (Guangzhou)", ref: s.p_reference, name: s.file.split("/").pop() };
+      await runAnalysis(res, mode, img, meta);
+    } catch (e) { res.innerHTML = `<div class="notice">${e.message}</div>`; }
+    busy = false;
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { if (!busy) show(b.dataset.m); });
+  show(mode);
+})();
+</script>
+</body>
+</html>

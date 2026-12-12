@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validate on your data · CrossSite MedVision</title>
+<meta name="description" content="External validation of the CrossSite MedVision models on your own labelled images: AUROC with confidence interval, sensitivity, specificity, ROC curve and confusion matrix, computed in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<style>
+.cm { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px; font-size: 13px; max-width: 360px; }
+.cm .h { color: var(--text-3); font-weight: 600; text-align: center; align-self: end; padding: 4px; }
+.cm .r { color: var(--text-3); font-weight: 600; align-self: center; padding-right: 6px; text-align: right; }
+.cm .c { border-radius: 10px; padding: 14px 8px; text-align: center; font: 600 24px var(--mono); transition: background .4s; }
+.cm .c small { display: block; font: 500 11.5px var(--sans); color: var(--text-2); margin-top: 2px; }
+.vgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 960px) { .vgrid { grid-template-columns: 1fr; } }
+.howto { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { .howto { grid-template-columns: 1fr; } }
+.howto .panel-body h4 { margin: 0 0 6px; font-size: 15px; }
+.howto code { font-size: 12.5px; background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
+pre.tree { font: 12.5px/1.5 var(--mono); background: var(--surface-3); padding: 10px 12px; border-radius: 8px; margin: 8px 0 0; color: var(--text-2); overflow-x: auto; }
+.progress { height: 6px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 10px 0 4px; }
+.progress i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+#tbl tbody tr.wrong td:first-child { box-shadow: inset 3px 0 var(--risk); }
+</style>
+</head>
+<body>
+<main>
+<section style="padding-top:48px">
+  <div class="wrap">
+    <p class="eyebrow">External validation</p>
+    <h1 class="section-title" style="font-size:clamp(28px,3.2vw,40px)">Test the model on your own site's data</h1>
+    <p class="section-lede">A model validated at one hospital needs testing at the next. Load a set of your own labelled images and this page measures how well the model separates positive from negative cases at your site, using the same statistics as the multi-site study. The images stay on your computer.</p>
+
+    <div class="howto" style="margin-bottom:22px">
+      <div class="panel"><div class="panel-body"><h4>1 · Choose the model</h4><p class="muted" style="margin:0;font-size:14px">Dermoscopy (malignant vs benign) or chest X-ray (pneumonia vs normal).</p></div></div>
+      <div class="panel"><div class="panel-body"><h4>2 · Provide labels</h4><p class="muted" style="margin:0;font-size:14px">Either pick a folder with one sub-folder per class, or add a CSV with <code>filename,label</code> (1 = positive, 0 = negative).</p>
+        <pre class="tree">my_site/
+  malignant/  img001.jpg …
+  benign/     img101.jpg …</pre></div></div>
+      <div class="panel"><div class="panel-body"><h4>3 · Read the result</h4><p class="muted" style="margin:0;font-size:14px">AUROC with a bootstrap interval, sensitivity and specificity at a threshold you set, ROC curve, score distributions and a per-image table you can export.</p></div></div>
+    </div>
+
+    <div class="panel no-print" style="margin-bottom:22px">
+      <div class="panel-body" style="display:grid;gap:14px">
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <span style="font-weight:600">Model</span>
+          <div class="seg" role="tablist">
+            <button role="tab" aria-selected="true" data-m="derm">Dermoscopy</button>
+            <button role="tab" aria-selected="false" data-m="cxr">Chest X-ray</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <label class="btn primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Choose a labelled folder<input type="file" id="folder" webkitdirectory multiple hidden></label>
+          <label class="btn">Choose images<input type="file" id="files" accept="image/*,.dcm" multiple hidden></label>
+          <label class="btn">Add labels CSV<input type="file" id="csv" accept=".csv,text/csv" hidden></label>
+          <button class="btn" id="demo">Try with the sample set</button>
+        </div>
+        <div class="notice" id="demoNote" hidden></div>
+        <div id="status" class="muted" style="font-size:14px">No images loaded.</div>
+        <div class="progress" hidden id="prog"><i></i></div>
+      </div>
+    </div>
+
+    <div id="out" hidden>
+      <div class="kpis" style="margin-bottom:18px">
+        <div class="panel kpi"><div class="k">Images analysed</div><div class="v" id="kN">0</div><div class="s" id="kNs"></div></div>
+        <div class="panel kpi"><div class="k">AUROC at your site</div><div class="v" id="kAuc">–</div><div class="s" id="kAucs"></div></div>
+        <div class="panel kpi"><div class="k">Sensitivity</div><div class="v" id="kSen">–</div><div class="s" id="kSens"></div></div>
+        <div class="panel kpi"><div class="k">Specificity</div><div class="v" id="kSpe">–</div><div class="s" id="kSpes"></div></div>
+      </div>
+      <div class="panel" style="margin-bottom:18px"><div class="panel-body">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Decision threshold</b><span class="mono" id="thrv">0.50</span></div>
+        <input class="slider" id="thr" type="range" min="0.01" max="0.99" step="0.01" value="0.5" aria-label="Decision threshold">
+        <p class="faint" style="font-size:13px;margin:4px 0 0">Move the threshold to trade sensitivity against specificity. AUROC does not depend on it.</p>
+      </div></div>
+      <div class="vgrid">
+        <div class="panel"><div class="panel-head"><h3>ROC curve</h3><div class="spacer"></div><span class="tag" id="refTag"></span></div>
+          <div class="panel-body"><svg class="chart" id="roc" viewBox="0 0 360 330"></svg>
+            <div class="legend"><span><i style="background:var(--accent)"></i>your site</span><span><i style="background:var(--warm)"></i>operating point</span><span><i style="background:var(--line-strong)"></i>chance</span></div></div></div>
+        <div class="panel"><div class="panel-head"><h3>Confusion matrix</h3></div>
+          <div class="panel-body"><div class="cm" id="cm"></div>
+            <dl class="metric-list" id="extra" style="margin-top:16px"></dl></div></div>
+        <div class="panel"><div class="panel-head"><h3>Score distribution by true class</h3></div>
+          <div class="panel-body"><svg class="chart" id="hist" viewBox="0 0 360 220"></svg>
+            <div class="legend"><span><i style="background:var(--risk)"></i><span id="lp">positive</span></span><span><i style="background:var(--good)"></i><span id="ln">negative</span></span></div></div></div>
+        <div class="panel"><div class="panel-head"><h3>How your site compares</h3></div>
+          <div class="panel-body" id="compare"></div></div>
+      </div>
+      <div class="panel" style="margin-top:18px">
+        <div class="panel-head"><h3>Per-image results</h3><div class="spacer"></div><button class="btn sm" id="dl">Download CSV</button></div>
+        <div class="panel-body tablewrap" style="max-height:420px;overflow:auto"><table id="tbl"><thead><tr><th>File</th><th>True label</th><th>Probability</th><th>Prediction</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/validate.js"></script>
+</body>
+</html>

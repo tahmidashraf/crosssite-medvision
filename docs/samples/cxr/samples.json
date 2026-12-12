@@ -1,0 +1,38 @@
+[
+ {
+  "file": "cxr/pneumoniamnist_test_072.png",
+  "label": "Normal",
+  "p_reference": 0.0006,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ },
+ {
+  "file": "cxr/pneumoniamnist_test_485.png",
+  "label": "Normal",
+  "p_reference": 0.1573,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ },
+ {
+  "file": "cxr/pneumoniamnist_test_069.png",
+  "label": "Normal",
+  "p_reference": 0.0001,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ },
+ {
+  "file": "cxr/pneumoniamnist_test_014.png",
+  "label": "Pneumonia",
+  "p_reference": 0.975,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ },
+ {
+  "file": "cxr/pneumoniamnist_test_374.png",
+  "label": "Pneumonia",
+  "p_reference": 0.9999,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ },
+ {
+  "file": "cxr/pneumoniamnist_test_445.png",
+  "label": "Pneumonia",
+  "p_reference": 0.9414,
+  "split": "PneumoniaMNIST official test split (not used for training)"
+ }
+]

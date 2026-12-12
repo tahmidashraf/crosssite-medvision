@@ -47,9 +47,19 @@ What the numbers show:
 
 ![Per-site AUROC, seen versus unseen](docs/assets/fig_sites.png)
 
-## Demo
+## Web platform
 
-`docs/` is a static site served by GitHub Pages. The final dermoscopy model, trained on all four sites with colour constancy, is exported to ONNX (3.7 MB) and runs in the browser with ONNX Runtime Web, so no image is uploaded anywhere. The page reimplements the preprocessing in JavaScript (Shades-of-Gray, centre crop, area resampling), and its predictions match the Python pipeline to within about two percentage points on the sample images. **It is a research demonstration, not a medical device.**
+`docs/` is a five-page static site served by GitHub Pages. Both models (dermoscopy, trained on all four sites with colour constancy; chest X-ray, trained on the PneumoniaMNIST train and validation splits) are exported to ONNX (3.7 MB each) and run in the browser with ONNX Runtime Web, so no image is ever uploaded.
+
+| Page | What it does |
+|---|---|
+| [Overview](https://tahmidashraf.github.io/crosssite-medvision/) | Animated leave-one-site-out diagram driven by the real per-site results, headline numbers, pipeline |
+| [Sample results](https://tahmidashraf.github.io/crosssite-medvision/samples.html) | Dermoscopy and chest X-ray cases analysed live: preprocessing, probability, occlusion explanation, and the Python reference value for each file |
+| [Analyse an image](https://tahmidashraf.github.io/crosssite-medvision/studio.html) | Upload a JPEG, PNG or uncompressed DICOM; animated probability gauge, explanation map with adjustable opacity, downloadable HTML report |
+| [Validate on your data](https://tahmidashraf.github.io/crosssite-medvision/validate.html) | External validation for another site: load a labelled folder (one sub-folder per class) or images plus a CSV, and get AUROC with a bootstrap interval, sensitivity and specificity at an adjustable threshold, ROC curve, confusion matrix, score distributions and a CSV of predictions. A demo set of 80 held-out PneumoniaMNIST test images is included |
+| [Research](https://tahmidashraf.github.io/crosssite-medvision/research.html) | Methods and interactive charts read from `results/*.json` |
+
+The JavaScript reimplements the preprocessing (Shades-of-Gray, centre crop, area and OpenCV-style bilinear resampling, DICOM windowing). On the 14 sample images its predictions match the Python pipeline to within 1.2 percentage points, and on the 80-image demo set the browser's AUROC (0.940) matches Python's (0.941). **It is research software, not a medical device.**
 
 ## Repository layout
 
@@ -61,9 +71,11 @@ scripts/02_eval_derm.py      random split, lesion-grouped CV, leave-one-site-out
 scripts/03_eval_cxr.py       chest X-ray track (raw vs CLAHE)
 scripts/04_export_onnx.py    final model -> docs/model/derm_malignancy.onnx
 scripts/05_figures.py        figures from results/*.json
-scripts/06_samples.py        sample images for the demo
+scripts/06_samples.py        dermoscopy sample images with Python reference predictions
+scripts/07_export_cxr_onnx.py   chest X-ray model -> docs/model/cxr_pneumonia.onnx, X-ray samples
+scripts/08_demo_set.py       80 held-out PneumoniaMNIST test images for the validation demo
 results/                     derm_results.json, cxr_results.json
-docs/                        project page, figures, ONNX model, samples
+docs/                        five-page website (css/, js/), ONNX models, samples, figures
 ```
 
 ## Reproducing
@@ -77,6 +89,8 @@ python scripts/02_eval_derm.py data
 python scripts/03_eval_cxr.py data              # downloads PneumoniaMNIST
 python scripts/04_export_onnx.py data colour_constancy
 python scripts/06_samples.py data
+python scripts/07_export_cxr_onnx.py data
+python scripts/08_demo_set.py data
 python scripts/05_figures.py
 python -m http.server --directory docs          # open http://localhost:8000
 ```

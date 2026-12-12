@@ -1,0 +1,98 @@
+[
+ {
+  "file": "derm/ISIC_0029319.jpg",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "site": "Queensland, Australia",
+  "age": 85,
+  "sex": "male",
+  "localization": "back",
+  "confirmation": "histo",
+  "p_reference": 0.7575
+ },
+ {
+  "file": "derm/ISIC_0032141.jpg",
+  "dx": "nv",
+  "label": "Melanocytic naevus",
+  "malignant": false,
+  "site": "Queensland, Australia",
+  "age": 60,
+  "sex": "female",
+  "localization": "ear",
+  "confirmation": "histo",
+  "p_reference": 0.5446
+ },
+ {
+  "file": "derm/ISIC_0029831.jpg",
+  "dx": "bcc",
+  "label": "Basal cell carcinoma",
+  "malignant": true,
+  "site": "Queensland, Australia",
+  "age": 85,
+  "sex": "male",
+  "localization": "upper extremity",
+  "confirmation": "histo",
+  "p_reference": 0.7611
+ },
+ {
+  "file": "derm/ISIC_0033238.jpg",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "site": "Vienna, ViDIR",
+  "age": 70,
+  "sex": "male",
+  "localization": "scalp",
+  "confirmation": "histo",
+  "p_reference": 0.6447
+ },
+ {
+  "file": "derm/ISIC_0024618.jpg",
+  "dx": "nv",
+  "label": "Melanocytic naevus",
+  "malignant": false,
+  "site": "Vienna, ViDIR",
+  "age": 25,
+  "sex": "male",
+  "localization": "face",
+  "confirmation": "histo",
+  "p_reference": 0.1441
+ },
+ {
+  "file": "derm/ISIC_0032655.jpg",
+  "dx": "bkl",
+  "label": "Benign keratosis",
+  "malignant": false,
+  "site": "Vienna, ViDIR",
+  "age": 40,
+  "sex": "male",
+  "localization": "unknown",
+  "confirmation": "consensus",
+  "p_reference": 0.0507
+ },
+ {
+  "file": "derm/ISIC_0025472.jpg",
+  "dx": "mel",
+  "label": "Melanoma",
+  "malignant": true,
+  "site": "Vienna, DIAS",
+  "age": 55,
+  "sex": "male",
+  "localization": "back",
+  "confirmation": "histo",
+  "p_reference": 0.7365
+ },
+ {
+  "file": "derm/ISIC_0029313.jpg",
+  "dx": "nv",
+  "label": "Melanocytic naevus",
+  "malignant": false,
+  "site": "Vienna, DIAS",
+  "age": 30,
+  "sex": "male",
+  "localization": "lower extremity",
+  "confirmation": "histo",
+  "p_reference": 0.1659
+ }
+]

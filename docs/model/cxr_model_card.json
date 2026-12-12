@@ -1,0 +1,6 @@
+{
+ "task": "pneumonia vs normal, paediatric chest X-ray",
+ "C": 0.1,
+ "n_train": 5232,
+ "test_auroc": 0.9703813280736358
+}
