@@ -22,7 +22,7 @@ const ANALYSIS_HTML = `
     </div>
   </div>
   <div class="panel">
-    <div class="panel-head"><h3>Result</h3><div class="spacer"></div><button class="btn sm no-print" data-r="report" disabled>Download report</button></div>
+    <div class="panel-head"><h3>Result</h3><div class="spacer"></div><button class="btn sm no-print" data-r="report" disabled>Download PDF report</button></div>
     <div class="panel-body">
       <div class="gauge-wrap">
         <canvas class="gauge" data-r="gauge"></canvas>
@@ -99,22 +99,113 @@ async function runAnalysis(root, kind, imageData, meta = {}) {
   $("occ").textContent = `largest change ${maxDrop.toFixed(2)} log-odds`;
   setStep("explain", "done");
   const rep = $("report"); rep.disabled = false;
-  rep.onclick = () => downloadReport({ kind, p, meta, rows, canvases: [$("c0"), $("c1"), $("c2")], name: meta.name || "image" });
+  rep.onclick = async () => { const t0 = rep.textContent; rep.disabled = true; rep.textContent = "Preparing PDF…";
+    try { await downloadReport({ kind, p, meta, rows, canvases: [$("c0"), $("c1"), $("c2")], labels: [$("l0").textContent, $("l1").textContent], mismatch, name: meta.name || "image" }); }
+    catch (e) { alert(e.message); } rep.textContent = t0; rep.disabled = false; };
   return { p, heat };
 }
 
-function downloadReport({ kind, p, rows, canvases, name }) {
-  const M = MODELS[kind], when = new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC";
-  const imgs = canvases.map(c => `<img src="${c.toDataURL("image/png")}" style="width:31%;border:1px solid #ddd;border-radius:6px">`).join(" ");
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>CrossSite MedVision report</title>
-<style>body{font:14px/1.5 system-ui,sans-serif;max-width:760px;margin:30px auto;color:#111;padding:0 16px}h1{font-size:20px}td{padding:4px 10px 4px 0;vertical-align:top}.w{background:#fff7ed;border:1px solid #f3c48b;padding:10px;border-radius:6px;font-size:13px}</style></head><body>
-<h1>CrossSite MedVision · analysis report</h1><p>${M.title} · generated ${when} · file: ${name}</p>
-<p style="font-size:18px"><b>Probability of ${M.positive}: ${(p * 100).toFixed(1)}%</b> (threshold ${M.threshold})</p>
-<div>${imgs}</div><p style="font-size:12px;color:#555">Left to right: original crop, model input after preprocessing, occlusion explanation (red raises, blue lowers the probability).</p>
-<table>${rows.map(([k, v]) => `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join("")}</table>
-<p class="w">Research software, not a medical device. Generated entirely in the browser; no image was uploaded. Validation results: https://tahmidashraf.github.io/crosssite-medvision/research.html</p></body></html>`;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-  a.download = `crosssite-report-${name.replace(/\.[^.]+$/, "")}.html`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+/* ---------- PDF report (A4), generated in the browser with jsPDF ---------- */
+function loadJsPDF() {
+  if (window.jspdf) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = res; s.onerror = () => rej(new Error("Could not load the PDF library.")); document.head.append(s); });
+}
+// jsPDF core fonts are Latin-1 only: map the few typographic characters the page uses
+const pdfText = v => String(v).replace(/[×]/g, "x").replace(/[·•]/g, "-").replace(/[–—]/g, "-")
+  .replace(/[→]/g, "->").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x00-\xff]/g, "");
+
+async function downloadReport({ kind, p, meta = {}, rows, canvases, labels = [], mismatch = null, name }) {
+  await loadJsPDF();
+  const { jsPDF } = window.jspdf, M = MODELS[kind], hi = p >= M.threshold;
+  const doc = new jsPDF({ unit: "mm", format: "a4" }), W = 210, H = 297, mx = 16;
+  const ACC = [11, 143, 128], INK = [14, 22, 33], MUTE = [100, 112, 128], LINE = [223, 228, 235];
+  const RISK = [192, 57, 43], GOOD = [35, 122, 82], SOFT = [240, 247, 246];
+  const now = new Date(), stamp = now.toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  const rid = "CMV-" + now.toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+  const txt = (s, x, y, o = {}) => { doc.setFont("helvetica", o.bold ? "bold" : "normal"); doc.setFontSize(o.size || 10);
+    doc.setTextColor(...(o.color || INK)); doc.text(pdfText(s), x, y, { align: o.align || "left", maxWidth: o.maxWidth }); };
+
+  const FOOT = H - 38, need = h => { if (y + h > FOOT) { doc.addPage(); doc.setFillColor(...ACC); doc.rect(0, 0, W, 8, "F"); y = 20; } };
+  // header band
+  doc.setFillColor(...ACC); doc.rect(0, 0, W, 30, "F");
+  doc.setFillColor(255, 255, 255); doc.roundedRect(mx, 8, 14, 14, 3, 3, "F");
+  doc.setFillColor(...ACC); [[19.5, 12.5], [26.5, 12.5], [19.5, 18.5], [26.5, 18.5]].forEach(([cx, cy], i) => { doc.setGState(new doc.GState({ opacity: 1 - i * .18 })); doc.circle(cx, cy, 2.1, "F"); });
+  doc.setGState(new doc.GState({ opacity: 1 }));
+  txt("CrossSite MedVision", mx + 19, 14.5, { bold: true, size: 15, color: [255, 255, 255] });
+  txt("Medical image analysis report", mx + 19, 21, { size: 10, color: [220, 245, 241] });
+  txt(stamp, W - mx, 14.5, { size: 9, color: [255, 255, 255], align: "right" });
+  txt("Report " + rid, W - mx, 21, { size: 9, color: [220, 245, 241], align: "right" });
+
+  // title row
+  var y = 40;
+  txt(M.title, mx, y, { bold: true, size: 13 });
+  txt("File: " + name, mx, y + 6, { size: 9.5, color: MUTE });
+  // image-type warning, same check as the on-screen notice
+  const WARN = mismatch ? 15 : 0;
+  if (mismatch) {
+    doc.setFillColor(255, 247, 237); doc.setDrawColor(234, 88, 12); doc.setLineWidth(.4); doc.roundedRect(mx, y + 10, W - 2 * mx, 12, 2, 2, "FD");
+    txt("Check the image type: " + (mismatch === "cxr" ? "this looks like a grayscale image such as an X-ray" : "this looks like a colour photograph, not an X-ray") + ".", mx + 4, y + 15, { bold: true, size: 9, color: [154, 52, 18] });
+    txt("The " + (kind === "derm" ? "dermoscopy" : "chest X-ray") + " model only gives meaningful results on its own image type, so this result should not be interpreted.", mx + 4, y + 19.5, { size: 8.5, color: [154, 52, 18] });
+  }
+
+  // result box
+  y = 50 + WARN; const bh = 38;
+  doc.setFillColor(...SOFT); doc.setDrawColor(...LINE); doc.roundedRect(mx, y, W - 2 * mx, bh, 3, 3, "FD");
+  doc.setFillColor(...(hi ? RISK : GOOD)); doc.roundedRect(mx, y, 3, bh, 1.5, 1.5, "F");
+  txt("RESULT", mx + 8, y + 9, { bold: true, size: 8.5, color: MUTE });
+  txt((hi ? "Higher" : "Lower") + " likelihood of " + M.positive, mx + 8, y + 17, { bold: true, size: 14, color: hi ? RISK : GOOD });
+  txt((p * 100).toFixed(1) + "%", mx + 8, y + 29, { bold: true, size: 24 });
+  txt("model probability of " + M.positive + "  (decision threshold " + M.threshold.toFixed(2) + ")", mx + 8, y + 34.5, { size: 9, color: MUTE });
+  // probability bar with threshold marker
+  const bx = mx + 92, bw = W - mx - 8 - bx, by = y + 25;
+  doc.setFillColor(...LINE); doc.roundedRect(bx, by, bw, 4, 2, 2, "F");
+  doc.setFillColor(...(hi ? RISK : GOOD)); if (p > .004) doc.roundedRect(bx, by, Math.max(4, bw * p), 4, 2, 2, "F");
+  doc.setDrawColor(...MUTE); doc.setLineWidth(.5); doc.line(bx + bw * M.threshold, by - 2.5, bx + bw * M.threshold, by + 6.5);
+  txt("0", bx, by + 10, { size: 8, color: MUTE }); txt("threshold", bx + bw * M.threshold, by + 10, { size: 8, color: MUTE, align: "center" }); txt("1", bx + bw, by + 10, { size: 8, color: MUTE, align: "right" });
+  if (meta.truth) txt("Ground truth: " + meta.truth, bx, y + 17, { size: 9.5, color: INK, maxWidth: bw });
+
+  // images
+  y = 98 + WARN; txt("What the model saw", mx, y, { bold: true, size: 11.5 });
+  const iw = Math.min((W - 2 * mx - 2 * 6) / 3, 46), ix0 = (W - (3 * iw + 2 * 6)) / 2;
+  const caps = [labels[0] || "Original (centre crop)", labels[1] || "Model input after preprocessing", "Explanation (occlusion map)"];
+  canvases.forEach((c, i) => { const x = ix0 + i * (iw + 6);
+    doc.setDrawColor(...LINE); doc.setLineWidth(.3); doc.addImage(c.toDataURL("image/jpeg", .92), "JPEG", x, y + 4, iw, iw); doc.rect(x, y + 4, iw, iw);
+    txt(caps[i], x + iw / 2, y + iw + 9, { size: 8.5, color: MUTE, align: "center", maxWidth: iw }); });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
+  const capLines = Math.max(...caps.map(c => doc.splitTextToSize(pdfText(c), iw).length));
+  y = y + iw + 14 + (capLines - 1) * 3.6;
+  doc.setFillColor(230, 57, 70); doc.rect(ix0, y - 2.6, 3, 3, "F"); txt("red areas raised the probability", ix0 + 5, y, { size: 8.5, color: MUTE });
+  doc.setFillColor(37, 99, 235); doc.rect(ix0 + 58, y - 2.6, 3, 3, "F"); txt("blue areas lowered it", ix0 + 63, y, { size: 8.5, color: MUTE });
+
+  // details table
+  y += 8; need(12 + 7 * Math.min(rows.length, 3)); txt("Details", mx, y, { bold: true, size: 11.5 }); y += 3;
+  const tw = W - 2 * mx;
+  rows.forEach(([k, v], i) => { const rh = 6.1; need(rh);
+    if (i % 2 === 0) { doc.setFillColor(247, 249, 251); doc.rect(mx, y, tw, rh, "F"); }
+    txt(k, mx + 3, y + 4.3, { size: 9, color: MUTE }); txt(v, mx + 52, y + 4.3, { size: 9, maxWidth: tw - 55 }); y += rh; });
+  doc.setDrawColor(...LINE); doc.line(mx, y, W - mx, y);
+
+  // how to read
+  y += 7.5; need(20); txt("How to read this report", mx, y, { bold: true, size: 11.5 }); y += 5.5;
+  const ctx = kind === "derm"
+    ? "The dermoscopy model was trained on HAM10000 images from four acquisition sites. On sites it had not seen during training, its AUROC ranged from 0.64 to 0.80 (mean 0.72), so a probability from a new clinic should be treated as a research estimate."
+    : "The chest X-ray model was trained on paediatric images from one hospital (PneumoniaMNIST) and reached AUROC 0.970 on that dataset's held-out test split. It has not been validated at other sites or on adult X-rays.";
+  const para = [ctx, "The explanation map hides one patch of the image at a time and records how much the model's log-odds change. It shows which regions influenced this prediction; it does not show where a lesion or a pathology is located.",
+    "The image was processed entirely in the browser and was not uploaded to any server."];
+  para.forEach(t => { doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); const lines = doc.splitTextToSize(pdfText(t), tw); need(lines.length * 3.8); doc.setFont("helvetica", "normal"); doc.setFontSize(8.6); doc.setTextColor(...INK); doc.text(lines, mx, y); y += lines.length * 3.8 + 1.6; });
+
+  // footer on every page
+  const np = doc.getNumberOfPages();
+  for (let pg = 1; pg <= np; pg++) { doc.setPage(pg);
+    doc.setFillColor(255, 247, 237); doc.setDrawColor(243, 196, 139); doc.setLineWidth(.3); doc.roundedRect(mx, H - 32, tw, 13, 2, 2, "FD");
+    txt("Research software, not a medical device. This report must not be used to diagnose or treat a patient.", mx + 4, H - 24.2, { size: 8.8, bold: true, color: [154, 52, 18], maxWidth: tw - 8 });
+    doc.setDrawColor(...LINE); doc.line(mx, H - 14, W - mx, H - 14);
+    txt("tahmidashraf.github.io/crosssite-medvision  -  " + rid, mx, H - 9, { size: 8, color: MUTE });
+    txt(`Page ${pg} of ${np}`, W - mx, H - 9, { size: 8, color: MUTE, align: "right" }); }
+
+  const file = `CrossSite-report-${name.replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "_")}.pdf`;
+  doc.save(file);
+  return { doc, file };
 }
